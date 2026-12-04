@@ -87,6 +87,11 @@ namespace Beets
         {
             I = this;
             Application.targetFrameRate = 120;
+#if ENABLE_WINMD_SUPPORT && !UNITY_EDITOR
+            // On an Xbox, B also means Back, and an app that does not answer Back is closed.
+            UnityEngine.WSA.Application.InvokeOnUIThread(
+                () => Windows.UI.Core.SystemNavigationManager.GetForCurrentView().BackRequested += (s, e) => e.Handled = true, false);
+#endif
             W = WorldData.Load();
             Bag = new int[W.Meta.fields.Length];
             done = new bool[Bag.Length];
@@ -525,13 +530,15 @@ namespace Beets
         {
             if (!InMenu) Save();
         }
-        /// <summary>Phones stop an app without quitting it, so save as soon as it goes to the background.</summary>
+        /// <summary>Phones and consoles stop an app without quitting it, so save as soon as it goes to the background.</summary>
         void OnApplicationPause(bool away)
         {
-            if (away && !InMenu && (Web || Application.isMobilePlatform)) Save();
+            if (away && !InMenu && (Web || Console || Application.isMobilePlatform)) Save();
         }
         /// <summary>A browser tab can close without a word, so the web version saves more often.</summary>
         public static bool Web => Application.platform == RuntimePlatform.WebGLPlayer;
+        /// <summary>The Xbox version is a Universal Windows app.</summary>
+        public static bool Console => Application.platform == RuntimePlatform.WSAPlayerX64;
         void OnApplicationFocus(bool here)
         {
             if (!here && Web && !InMenu) Save();

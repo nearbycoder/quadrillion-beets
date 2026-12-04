@@ -15,7 +15,7 @@ namespace Beets
             Player.Fov = Get("fov", 72);
             Sfx.Master = Get("vol", .8f);
             Sfx.MusicVol = Get("music", .5f);
-            Quality((int)Get("quality", Application.isMobilePlatform ? 0 : Application.platform == RuntimePlatform.WebGLPlayer ? 1 : 2));
+            Quality((int)Get("quality", Application.isMobilePlatform ? 0 : Game.Web || Game.Console ? 1 : 2));
             Size((int)Get("uisize", 1));
         }
         public static void Store()
@@ -37,7 +37,7 @@ namespace Beets
             size = i;
             var d = Hud.I.GetComponent<UIDocument>().panelSettings;
             float h = Screen.dpi > 1 ? Mathf.Min(Screen.width, Screen.height) / Screen.dpi : 9; // inches
-            float k = !Application.isMobilePlatform ? 1 : h < 4.2f ? 1.62f : h < 7 ? 1.3f : 1.15f;
+            float k = Game.Console ? 1.15f : !Application.isMobilePlatform ? 1 : h < 4.2f ? 1.62f : h < 7 ? 1.3f : 1.15f;
             k *= new[] { .85f, 1, 1.25f }[i];
             d.referenceResolution = new Vector2Int(Mathf.RoundToInt(1920 / k), Mathf.RoundToInt(1080 / k));
             Hud.I.Root.EnableInClassList("compact", k > 1.4f);
@@ -115,7 +115,7 @@ namespace Beets
             Slide("music", "Music", 0, 1, Sfx.MusicVol, Pc, v => Sfx.MusicVol = v);
             Pick("picture", "Graphics", new[] { "Low", "Medium", "High" }, quality, Quality);
             Pick("text", "Text size", new[] { "Small", "Normal", "Large" }, size, Size);
-            if (!Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer)
+            if (!Application.isMobilePlatform && !Game.Web && !Game.Console)
                 Pick("window", "Window", new[] { "Full screen", "Window" }, Screen.fullScreen ? 0 : 1,
                      i =>
                      {

@@ -1,0 +1,78 @@
+# Builds a native Xbox app, for a console in Developer Mode. Unity can only make one on Windows.
+# Needs the secrets UNITY_EMAIL and UNITY_PASSWORD.
+name: Build for Xbox
+on:
+  push:
+    branches: [xbox]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: xbox, cancel-in-progress: true }
+env:
+  UNITY: C:\Unity\Editor
+  UNITY_URL: https://download.unity3d.com/download_unity/96d2fe17529c
+  UNITY_VERSION: 6000.3.29f1
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 240
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: game/Library
+          key: library-xbox-${{ hashFiles('game/Assets/**', 'game/Packages/**', 'game/ProjectSettings/**') }}
+          restore-keys: library-xbox-
+      - name: Install Unity and its Windows app module
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          curl.exe -sSfL -o "$env:RUNNER_TEMP\editor.exe" "$env:UNITY_URL/Windows64EditorInstaller/UnitySetup64-$env:UNITY_VERSION.exe"
+          curl.exe -sSfL -o "$env:RUNNER_TEMP\uwp.exe" "$env:UNITY_URL/TargetSupportInstaller/UnitySetup-Universal-Windows-Platform-Support-for-Editor-$env:UNITY_VERSION.exe"
+          foreach ($f in 'editor', 'uwp') {
+            $p = Start-Process "$env:RUNNER_TEMP\$f.exe" -ArgumentList '/S', '/D=C:\Unity' -Wait -PassThru
+            "$f installer exit code $($p.ExitCode)"
+            Remove-Item "$env:RUNNER_TEMP\$f.exe"
+          }
+          Get-ChildItem "$env:UNITY\Data\PlaybackEngines" | Select-Object -ExpandProperty Name
+      - name: Activate Unity
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          $client = Get-ChildItem $env:UNITY -Recurse -Filter Unity.Licensing.Client.exe | Select-Object -First 1 -ExpandProperty FullName
+          "CLIENT=$client" >> $env:GITHUB_ENV
+          & $client --activate-all --include-personal --username $env:UNITY_EMAIL --password $env:UNITY_PASSWORD
+          if ($LASTEXITCODE) { throw "Unity did not accept the sign-in ($LASTEXITCODE)" }
+      - name: Build the Visual Studio project
+        run: |
+          $p = Start-Process "$env:UNITY\Unity.exe" -Wait -PassThru -ArgumentList '-batchmode', '-quit', '-projectPath', 'game', '-buildTarget', 'WSAPlayer', '-executeMethod', 'Beets.EditorTools.BeetsBuild.Xbox', '-logFile', 'unity.log'
+          Select-String -Path unity.log -Pattern 'error CS|BEETS|Shader error|Error building|Exception:|No valid Unity Editor license' | Select-Object -Last 40 -ExpandProperty Line
+          if ($p.ExitCode) { Get-Content unity.log -Tail 60; throw "Unity exit code $($p.ExitCode)" }
+      - name: Compile and package the app
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $sln = Get-ChildItem build/Xbox -Filter *.sln | Select-Object -First 1 -ExpandProperty FullName
+          & "$vs\MSBuild\Current\Bin\amd64\MSBuild.exe" $sln /restore /m /v:minimal /p:Configuration=Master /p:Platform=x64 /p:AppxBundle=Never /p:UapAppxPackageBuildMode=SideloadOnly /p:GenerateAppxPackageOnBuild=true "/p:AppxPackageDir=$pwd\build\package\"
+          if ($LASTEXITCODE) { throw "The app did not compile" }
+          Get-ChildItem build/package -Recurse -File | ForEach-Object { "{0,12} {1}" -f $_.Length, $_.FullName }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: QuadrillionBeets-Xbox
+          path: build/package
+      - name: Install it and look at it
+        continue-on-error: true
+        run: ./.github/xbox-test.ps1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: logs
+          path: |
+            unity.log
+            test/
+      - name: Give the licence back
+        if: always()
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: if ($env:CLIENT) { & $env:CLIENT --deactivate-all --username $env:UNITY_EMAIL --password $env:UNITY_PASSWORD }

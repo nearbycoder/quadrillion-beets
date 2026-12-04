@@ -251,10 +251,11 @@ namespace Beets
             }
         }
         Rect safe;
-        /// <summary>Stay clear of camera notches and rounded corners.</summary>
+        /// <summary>Stay clear of camera notches and rounded corners, and the edge a television can hide.</summary>
         void Safe()
         {
             var s = Screen.safeArea;
+            if (Game.Console) s = new Rect(s.width * .03f, s.height * .03f, s.width * .94f, s.height * .94f);
             if (s == safe || Screen.width < 1) return;
             safe = s;
             float k = Root.resolvedStyle.width / Screen.width;

@@ -8,10 +8,11 @@ Shader "Beets/Plants"
         Cull Off
         HLSLINCLUDE
         #pragma target 3.5
+        #pragma multi_compile_vertex _ _PLANT_TEX
         #include "BeetsCommon.hlsl"
         struct Plant { float3 pos; float scale; float4 rot; };
-    #if defined(SHADER_API_GLES3)
-        // The web has no structured buffers, so instances come from a float texture, two texels each.
+    #if defined(SHADER_API_GLES3) || defined(_PLANT_TEX)
+        // The web and some consoles have no structured buffers, so instances come from a float texture, two texels each.
         #define PLANT_TEX 1
         TEXTURE2D_FLOAT(_PlantTex);
         Plant GetPlant(uint k)

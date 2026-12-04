@@ -80,13 +80,53 @@ namespace Beets.EditorTools
             PlayerSettings.WebGL.powerPreference = WebGLPowerPreference.HighPerformance;
             Player(BuildTarget.WebGL, "Web");
         }
+        /// <summary>Writes a Visual Studio project for a native Xbox app. Only Unity on Windows has the module for it; see .github/workflows/xbox.yml.</summary>
+        [MenuItem("Beets/3. Build/Xbox (Visual Studio project)")]
+        public static void Xbox()
+        {
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.WindowsStoreApps, ScriptingImplementation.IL2CPP);
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.WSAPlayer, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.WSAPlayer, new[] { GraphicsDeviceType.Direct3D12, GraphicsDeviceType.Direct3D11 });
+            EditorUserBuildSettings.wsaUWPBuildType = WSAUWPBuildType.D3D;
+            EditorUserBuildSettings.wsaArchitecture = "x64";
+            EditorUserBuildSettings.wsaMinUWPSDK = "10.0.18362.0";
+            PlayerSettings.WSA.packageName = "BeetFarm.QuadrillionBeets";
+            PlayerSettings.WSA.packageVersion = new Version(PlayerSettings.bundleVersion + ".0.0");
+            PlayerSettings.WSA.applicationDescription = "Pull up 86,396 beets.";
+            PlayerSettings.WSA.tileBackgroundColor = new Color32(255, 176, 32, 255);
+            PlayerSettings.WSA.splashScreenBackgroundColor = new Color32(42, 8, 24, 255);
+            PlayerSettings.WSA.SetCapability(PlayerSettings.WSACapability.InternetClient, true);
+            PlayerSettings.WSA.SetTargetDeviceFamily(PlayerSettings.WSATargetFamily.Xbox, true);
+            PlayerSettings.WSA.SetTargetDeviceFamily(PlayerSettings.WSATargetFamily.Desktop, true); // to test it on a PC
+            void Tile(string file, PlayerSettings.WSAImageType type) =>
+                PlayerSettings.WSA.SetVisualAssetsImage($"Assets/Xbox/{file}.png", type, PlayerSettings.WSAImageScale._200);
+            Tile("store", PlayerSettings.WSAImageType.PackageLogo);
+            Tile("splash", PlayerSettings.WSAImageType.SplashScreenImage);
+            Tile("small", PlayerSettings.WSAImageType.UWPSquare44x44Logo);
+            Tile("tile", PlayerSettings.WSAImageType.UWPSquare150x150Logo);
+            Tile("large", PlayerSettings.WSAImageType.UWPSquare310x310Logo);
+            Tile("wide", PlayerSettings.WSAImageType.UWPWide310x150Logo);
+            Player(BuildTarget.WSAPlayer, "Xbox");
+            // Ask the console for a game's share of its processor, graphics and memory.
+            foreach (string m in Directory.GetFiles(Out("Xbox"), "Package.appxmanifest", SearchOption.AllDirectories))
+            {
+                string s = File.ReadAllText(m);
+                if (s.Contains("expandedResources")) continue;
+                if (!s.Contains("xmlns:rescap=")) s = s.Replace("<Package ", "<Package xmlns:rescap=\"http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities\" ");
+                s = s.Replace("IgnorableNamespaces=\"", "IgnorableNamespaces=\"rescap ");
+                int at = s.IndexOf("<DeviceCapability") is int d && d >= 0 ? d : s.IndexOf("</Capabilities>");
+                File.WriteAllText(m, s.Insert(at, "<rescap:Capability Name=\"expandedResources\" />"));
+            }
+        }
+        static string Out(string name) =>
+            Path.Combine(Environment.GetEnvironmentVariable("BEETS_OUT") ?? Path.GetFullPath(Path.Combine(Application.dataPath, "../../build")), name);
         static void Player(BuildTarget t, string name)
         {
             var group = BuildPipeline.GetBuildTargetGroup(t);
             if (group == BuildTargetGroup.Standalone) PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             // Joining the scenery into big meshes saves little on a modern card and makes the download 100 MB larger.
             typeof(PlayerSettings).GetMethod("SetBatchingForPlatform", BindingFlags.Static | BindingFlags.NonPublic)?.Invoke(null, new object[] { t, 0, 0 });
-            string path = Path.Combine(Environment.GetEnvironmentVariable("BEETS_OUT") ?? Path.GetFullPath(Path.Combine(Application.dataPath, "../../build")), name);
+            string path = Out(name);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = path, target = t, targetGroup = group });
             Debug.Log($"BEETS build {t} {r.summary.result} {r.summary.totalSize / 1048576} MB, {r.summary.totalErrors} errors");

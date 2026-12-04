@@ -27,7 +27,9 @@ namespace Beets
         public static BotInput Bot;
         public static float Sensitivity = 1;
         public static bool InvertY;
-        public static Device Device = Application.isMobilePlatform ? Device.Touch : Device.Keys;
+        public static Device Device = Own;
+        /// <summary>What this machine is used with when nothing else is plugged in.</summary>
+        static Device Own => Application.isMobilePlatform ? Device.Touch : Game.Console ? Device.Pad : Device.Keys;
 
         static Keyboard K => Keyboard.current;
         static Mouse M => Mouse.current;
@@ -45,7 +47,7 @@ namespace Beets
             else if ((c == InputDeviceChange.Removed || c == InputDeviceChange.Disconnected) && Device == Device.Pad)
             {
                 if (Gamepad.all.Any(g => g != d && g.added)) return;
-                Pick(Application.isMobilePlatform ? Device.Touch : Device.Keys);
+                Pick(Own);
                 Unplugged?.Invoke();
             }
         }

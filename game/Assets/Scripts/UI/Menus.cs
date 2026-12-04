@@ -343,7 +343,7 @@ namespace Beets
                                  "Replant", () => Go(() => G.NewGame(true))));
             l.Item("gear", "Settings", null, OpenSettings);
             l.Item("coffee", "Buy me a coffee", null, Coffee);
-            if (!Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer) l.Item("exit", "Quit", null, Application.Quit);
+            if (!Application.isMobilePlatform && !Game.Web && !Game.Console) l.Item("exit", "Quit", null, Application.Quit);
             main.Text($"v{Application.version}", "foot");
             Root.Q("flash").BringToFront();
             Root.Q("fade").BringToFront();

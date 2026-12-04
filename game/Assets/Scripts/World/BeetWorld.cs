@@ -596,11 +596,17 @@ namespace Beets
         }
     }
 
-    /// <summary>WebGL has no structured buffers. Plants are stored there as two texels each, 512 to a row.</summary>
+    /// <summary>WebGL and some consoles have no structured buffers. Plants are stored there as two texels each, 512 to a row.</summary>
     public static class PlantTex
     {
         public const int Row = 512;
-        public static readonly bool Needed = SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3;
+        public static readonly bool Needed = Check();
+        static bool Check()
+        {
+            bool old = SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 || SystemInfo.graphicsShaderLevel < 45;
+            if (old) Shader.EnableKeyword("_PLANT_TEX");
+            return old;
+        }
         public static Texture2D Make(int rows) => new Texture2D(Row * 2, rows, TextureFormat.RGBAFloat, false, true) { filterMode = FilterMode.Point };
     }
 }
