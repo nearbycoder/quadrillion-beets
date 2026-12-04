@@ -18,6 +18,7 @@
   #fill { height: 100%; width: 2%; border-radius: 9px; background: linear-gradient(#ff7cae, #d92a6c); transition: width .25s; }
   #note { min-height: 1.4em; opacity: .85; }
   #turn { position: fixed; inset: 0; display: none; place-items: center; text-align: center; padding: 30px; background: #2a0818; color: #ffe3ea; font: 700 22px/1.4 ui-rounded, "Nunito", system-ui, sans-serif; }
+  #pad { position: fixed; left: 50%; bottom: 6vh; translate: -50% 0; padding: 14px 24px; border-radius: 16px; background: #fff3d6; color: #4a1230; font: 700 22px/1.4 ui-rounded, "Nunito", system-ui, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.4); pointer-events: none; }
   @media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) { #turn { display: grid; } }
   @keyframes bob { 50% { transform: translateY(-8px); } }
   @media (prefers-reduced-motion: reduce) { #load img { animation: none; } }
@@ -26,10 +27,12 @@
 <body>
 <canvas id="unity-canvas" tabindex="-1"></canvas>
 <div id="load"><img src="TemplateData/logo.webp" alt="Quadrillion Beets"><div id="bar"><div id="fill"></div></div><div id="note">Planting 86,396 beets</div></div>
+<div id="pad" hidden>To play with your controller, hold the Menu button and choose <b>Use game controls</b>.</div>
 <div id="turn">Turn your phone sideways to farm.</div>
 <script>
   const canvas = document.getElementById('unity-canvas'), load = document.getElementById('load'), fill = document.getElementById('fill'), note = document.getElementById('note');
   const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform);
+  const xbox = /Xbox/.test(navigator.userAgent);
   const gl = document.createElement('canvas').getContext('webgl2');
   const config = {
     dataUrl: 'Build/{{{ DATA_FILENAME }}}',
@@ -42,7 +45,8 @@
 #endif
     streamingAssetsUrl: 'StreamingAssets', companyName: {{{ JSON.stringify(COMPANY_NAME) }}}, productName: {{{ JSON.stringify(PRODUCT_NAME) }}}, productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
     autoSyncPersistentDataPath: true,
-    devicePixelRatio: Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 1.75),
+    disabledCanvasEvents: xbox ? ['dragstart'] : ['contextmenu', 'dragstart'], // Edge on Xbox keeps its controller switch in the pop-up menu
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, xbox ? 1 : phone ? 1.5 : 1.75),
     showBanner: (m, t) => { if (t === 'error') fail(m); else console.warn(m); },
   };
   function fail(m) { note.textContent = m || 'The game could not start in this browser. The desktop version is a free download.'; fill.style.background = '#8d7480'; }
@@ -58,7 +62,18 @@
   // keep Tab, space and the arrow keys for the game, and take the keyboard back after a click
   addEventListener('keydown', e => { if (['Tab', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault(); });
   canvas.addEventListener('pointerdown', () => canvas.focus());
-  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  if (xbox) {
+    // Edge on Xbox starts with the controller moving a pointer.
+    navigator.gamepadInputEmulation = 'gamepad';
+    const tip = document.getElementById('pad');
+    let moved = 0;
+    tip.hidden = false;
+    addEventListener('pointermove', () => { moved = performance.now(); tip.hidden = false; });
+    setInterval(() => {
+      const used = [...navigator.getGamepads()].some(g => g && (g.buttons.some(b => b.pressed) || g.axes.some(a => Math.abs(a) > .4)));
+      if (used && performance.now() - moved > 400) tip.hidden = true;
+    }, 100);
+  }
 </script>
 </body>
 </html>

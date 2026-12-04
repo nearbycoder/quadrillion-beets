@@ -43,7 +43,7 @@ if (still) document.querySelector('.sky').pause();
 
 // The game, in the page.
 $('start').onclick = () => {
-  if (matchMedia('(pointer: coarse)').matches) return location.assign('play/'); // phones and tablets need the whole screen
+  if (matchMedia('(pointer: coarse)').matches || /Xbox/.test(navigator.userAgent)) return location.assign('play/'); // phones, tablets and consoles need the whole screen
   const f = Object.assign(document.createElement('iframe'), { src: 'play/', title: 'Quadrillion Beets', allow: 'fullscreen; gamepad; autoplay' });
   $('screen').replaceChildren(f);
   const b = Object.assign(document.createElement('button'), { className: 'btn quiet full', textContent: 'Full screen' });
