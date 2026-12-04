@@ -9,6 +9,9 @@ game/*.sln
 game/*.slnx
 # Builds
 build/
+# The recorded soundtrack goes in the game, not in the repository (see blender/music.py)
+game/Assets/Score/
+game/Assets/Score.meta
 # Python / Blender
 __pycache__/
 *.blend1

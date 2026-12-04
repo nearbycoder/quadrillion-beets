@@ -15,6 +15,14 @@ namespace Beets
         ScrollView list;
         Upgrade sel;
         Group selG;
+        /// <summary>What changes on the open page after buying something, so it updates in place.</summary>
+        readonly List<System.Action> live = new List<System.Action>();
+        System.Action liveDetail;
+        void Refresh()
+        {
+            foreach (var f in live) f();
+            liveDetail?.Invoke();
+        }
 
         public void OpenMenu(string t)
         {
@@ -48,8 +56,9 @@ namespace Beets
         }
         void Build()
         {
-            float keep = list != null ? list.scrollOffset.y : 0;
             panel.Clear();
+            live.Clear();
+            liveDetail = null;
             var t = panel.El("tabs");
             t.Text(In.Pad("[PREV]"), "pic padonly");
             for (int i = 0; i < tabs.Length; i++)
@@ -62,14 +71,15 @@ namespace Beets
             }
             t.Text(In.Pad("[NEXT]"), "pic padonly");
             t.El("grow");
-            void Purse(string icon, string v)
+            void Purse(string icon, System.Func<string> v)
             {
                 var r = t.El("row purse");
                 r.Icon(icon).EnableInClassList("art", icon == "coin");
-                r.Text(v, "h");
+                var n = r.Text(v(), "h");
+                live.Add(() => n.text = v());
             }
-            if (G.Souls > 0 || tab == "Tools") Purse("soul", G.Souls.ToString());
-            Purse("coin", Hud.Money(G.Coins));
+            if (G.Souls > 0 || tab == "Tools") Purse("soul", () => G.Souls.ToString());
+            Purse("coin", () => Hud.Money(G.Coins));
             var x = t.El("shut");
             x.Text("\u00d7", "h");
             x.Click(CloseMenu);
@@ -88,11 +98,11 @@ namespace Beets
             else if (tab == "Guide")
                 BuildGuide();
             else
-                BuildShop(keep);
+                BuildShop();
         }
 
         // ---- upgrades ------------------------------------------------------------------------------
-        void BuildShop(float keep)
+        void BuildShop()
         {
             if (sel == null && selG == null)
                 sel = Upgrades.Tab(tab)
@@ -115,24 +125,36 @@ namespace Beets
                     continue;
                 }
                 h.El("rule");
-                int lv = g.ups.Sum(u => G.Lv(u.id)), max = g.ups.Sum(u => u.Max);
-                h.Text(lv == max ? "Complete" : $"{lv} / {max}", "count" + (lv == max ? " done" : ""));
+                var count = h.Text("", "count");
+                live.Add(() =>
+                         {
+                             int lv = g.ups.Sum(u => G.Lv(u.id)), max = g.ups.Sum(u => u.Max);
+                             count.text = lv == max ? "Complete" : $"{lv} / {max}";
+                             count.EnableInClassList("done", lv == max);
+                         });
                 var w = box.El("tiles");
                 foreach (var u in g.ups) Tile(w, u);
                 if (g.ability != null) Soul(w, g);
             }
             detail = body.El("detail");
+            Refresh();
             Detail();
-            list.schedule.Execute(() => list.scrollOffset = new Vector2(0, keep)).StartingIn(1);
         }
         void Tile(VisualElement w, Upgrade u)
         {
-            bool max = G.Maxed(u), can = !max && G.Coins >= G.Cost(u);
-            var e = w.El("tile" + (max ? " max" : can ? " can" : "") + (u == sel ? " first on" : ""));
+            var e = w.El("tile" + (u == sel ? " first on" : ""));
             e.Plate(u.icon);
             e.Text(u.name, "n");
-            Pips(e, G.Lv(u.id), u.Max);
-            Price(e, max ? "check" : "coin", max ? "Max" : Hud.Money(G.Cost(u)));
+            var pips = Pips(e, u.Max);
+            var price = Price(e);
+            live.Add(() =>
+                     {
+                         bool max = G.Maxed(u);
+                         e.EnableInClassList("max", max);
+                         e.EnableInClassList("can", !max && G.Coins >= G.Cost(u));
+                         pips(G.Lv(u.id));
+                         price(max ? "check" : "coin", max ? "Max" : Hud.Money(G.Cost(u)));
+                     });
             Pick(e, () => sel == u,
                  () =>
                  {
@@ -144,12 +166,19 @@ namespace Beets
         }
         void Soul(VisualElement w, Group g)
         {
-            bool have = G.Ability(g.id), can = !have && G.Maxed(g) && G.Souls >= g.souls;
-            var e = w.El("tile soul" + (have ? " max" : can ? " can" : " off") + (g == selG ? " first on" : ""));
+            var e = w.El("tile soul" + (g == selG ? " first on" : ""));
             e.Plate("soul");
             e.Text(g.ability, "n");
             e.El("pips");
-            Price(e, have ? "check" : "soul", have ? "Owned" : g.souls.ToString());
+            var price = Price(e);
+            live.Add(() =>
+                     {
+                         bool have = G.Ability(g.id), can = !have && G.Maxed(g) && G.Souls >= g.souls;
+                         e.EnableInClassList("max", have);
+                         e.EnableInClassList("can", can);
+                         e.EnableInClassList("off", !have && !can);
+                         price(have ? "check" : "soul", have ? "Owned" : g.souls.ToString());
+                     });
             Pick(e, () => selG == g,
                  () =>
                  {
@@ -159,16 +188,26 @@ namespace Beets
                  },
                  () => G.BuyAbility(g));
         }
-        static void Pips(VisualElement e, int on, int max)
+        static System.Action<int> Pips(VisualElement e, int max)
         {
             var p = e.El("pips");
-            for (int i = 0; i < max; i++) p.El("pip" + (i < on ? " on" : ""));
+            for (int i = 0; i < max; i++) p.El("pip");
+            return on =>
+                   {
+                       for (int i = 0; i < max; i++) p[i].EnableInClassList("on", i < on);
+                   };
         }
-        static void Price(VisualElement e, string icon, string t)
+        static System.Action<string, string> Price(VisualElement e)
         {
             var r = e.El("price row");
-            r.Icon(icon).EnableInClassList("art", icon == "coin");
-            r.Text(t, "h");
+            var i = r.Icon("coin");
+            var n = r.Text("", "h");
+            return (icon, t) =>
+                   {
+                       i.style.backgroundImage = Ui.Tex(icon);
+                       i.EnableInClassList("art", icon == "coin");
+                       n.text = t;
+                   };
         }
         /// <summary>Hover shows a tile's details and a click buys it. On a touch screen the first tap only shows the details.</summary>
         void Pick(VisualElement e, System.Func<bool> on, System.Action show, System.Func<bool> buy)
@@ -184,13 +223,11 @@ namespace Beets
             }
             void Buy()
             {
-                show();
+                if (!on()) Show();
                 if (!buy()) return;
-                places.Remove(menu);
-                Build();
-                list.Q(null, "first")?.AddToClassList("bought");
-                var b = list.Q(null, "first");
-                b?.schedule.Execute(() => b.RemoveFromClassList("bought")).StartingIn(60);
+                Refresh();
+                e.AddToClassList("bought");
+                e.schedule.Execute(() => e.RemoveFromClassList("bought")).StartingIn(110);
             }
             hovered.Remove(e);
             hovered.Add(e, Show);
@@ -211,6 +248,7 @@ namespace Beets
         void Detail()
         {
             detail.Clear();
+            liveDetail = null;
             if (selG != null)
             {
                 var g = selG;
@@ -226,7 +264,9 @@ namespace Beets
                     detail.Wide("soul", $"Unlock for {g.souls}", G.Souls < g.souls ? "dim" : "violet",
                                 () =>
                                 {
-                                    if (G.BuyAbility(g)) Build();
+                                    if (!G.BuyAbility(g)) return;
+                                    Refresh();
+                                    Detail();
                                 });
                 return;
             }
@@ -238,33 +278,56 @@ namespace Beets
                 detail.Text("The barn sells the first one. Each tool brings upgrades of its own.", "d");
                 return;
             }
-            int l = G.Lv(u.id);
+            bool maxed = G.Maxed(u);
             detail.Plate(u.icon);
             detail.Text(u.name, "n h");
             detail.Text(u.desc, "d");
-            detail.Text($"Level {l} / {u.Max}", "lv");
-            Pips(detail, l, u.Max);
+            var level = detail.Text("", "lv");
+            var pips = Pips(detail, u.Max);
             detail.El("grow");
+            Label from = null, to = null, buy = null;
+            VisualElement wide = null;
             if (u.unit != "")
             {
                 var r = detail.El("row change");
-                r.Text(Num(u.v[l]), "h");
-                if (!G.Maxed(u))
+                from = r.Text("", "h");
+                if (!maxed)
                 {
                     r.Icon("arrow");
-                    r.Text(Num(u.v[l + 1]), "h to");
+                    to = r.Text("", "h to");
                 }
                 detail.Text(u.unit, "u");
             }
             detail.El("grow");
-            if (G.Maxed(u))
+            if (maxed)
                 detail.Text("Maxed out", "owned h");
             else
-                detail.Wide("coin", "Buy for " + Hud.Money(G.Cost(u)), G.Coins < G.Cost(u) ? "dim" : "alt",
-                            () =>
-                            {
-                                if (G.Buy(u)) Build();
-                            });
+            {
+                wide = detail.Wide("coin", "", "alt",
+                                   () =>
+                                   {
+                                       if (G.Buy(u)) Refresh();
+                                   });
+                buy = wide.Q<Label>();
+            }
+            liveDetail = () =>
+                         {
+                             if (G.Maxed(u) != maxed)
+                             {
+                                 Detail();
+                                 return;
+                             }
+                             int l = G.Lv(u.id);
+                             level.text = $"Level {l} / {u.Max}";
+                             pips(l);
+                             if (from != null) from.text = Num(u.v[l]);
+                             if (to != null) to.text = Num(u.v[l + 1]);
+                             if (maxed) return;
+                             buy.text = "Buy for " + Hud.Money(G.Cost(u));
+                             wide.EnableInClassList("dim", G.Coins < G.Cost(u));
+                             wide.EnableInClassList("alt", G.Coins >= G.Cost(u));
+                         };
+            liveDetail();
         }
 
         // ---- guide and awards ----------------------------------------------------------------------

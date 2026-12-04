@@ -347,7 +347,6 @@ namespace Beets
             main.Text($"v{Application.version}", "foot");
             Root.Q("flash").BringToFront();
             Root.Q("fade").BringToFront();
-            Sfx.Music("day");
         }
         public static void Coffee() => Application.OpenURL("https://buymeacoffee.com/nearbycoder");
         /// <summary>Pick one of the three farms, or clear one to start again.</summary>

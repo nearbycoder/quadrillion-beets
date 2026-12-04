@@ -99,6 +99,55 @@ namespace Beets
             Destroy(a);
             Destroy(b);
         }
+        void Spot(Vector3 t, float dist, float up, float fov, float yaw)
+        {
+            var cam = G.Player.cam;
+            G.Player.Frozen = true;
+            G.Player.enabled = G.Player.belt.enabled = false;
+            cam.transform.Find("View").gameObject.SetActive(false);
+            cam.orthographic = false;
+            cam.fieldOfView = fov;
+            Vector3 eye = t + Vector3.up * (dist < 4 ? .3f : .6f), best = t, sun = -FindFirstObjectByType<Env>().sun.transform.forward;
+            float top = -99;
+            for (int k = 0; k < 36 && dist > 0; k++)
+            {
+                float a = yaw >= 0 ? yaw : k * 10;
+                Vector3 d = Quaternion.Euler(0, a, 0) * Vector3.forward, p = t + d * dist + Vector3.up * up;
+                if (t.y > -15) p.y = Mathf.Max(p.y, G.W.Height(p.x, p.z) + .9f);
+                float s = Vector3.Dot(d, sun) * .5f;
+                if (Physics.CheckSphere(p, .9f, ~(1 << 2), QueryTriggerInteraction.Ignore)) s -= 5;
+                foreach (var off in new[] { Vector3.zero, Vector3.up * .5f, cam.transform.right * .5f, -cam.transform.right * .5f })
+                    if (Physics.Linecast(p, eye + off + d * .5f, ~(1 << 2), QueryTriggerInteraction.Ignore)) s -= 1.5f;
+                if (s <= top) continue;
+                top = s;
+                best = p;
+            }
+            G.Player.transform.position = best + Vector3.down * 1.6f;
+            cam.transform.position = best;
+            if (dist > 0) cam.transform.rotation = Quaternion.LookRotation(eye - best);
+            foreach (var r in FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (r.sharedMaterial && r.sharedMaterial.name == "Water") r.enabled = dist > 0;
+            if (dist > 0 && top < -1) Debug.Log($"BEETS blocked view of {t}");
+        }
+        IEnumerator Probe(int n, string tag)
+        {
+            string was = null;
+            for (int f = 0; f < n; f++)
+            {
+                string R(string c)
+                {
+                    var e = Hud.I.Root.Q("menu")?.Q(null, c);
+                    if (e == null) return "-";
+                    var r = e.worldBound;
+                    return $"{r.x:0},{r.y:0},{r.width:0}x{r.height:0}";
+                }
+                var v = Hud.I.Root.Q("menu")?.Q<ScrollView>();
+                string s = $"book {R("book")} panel {R("panel")} tab {R("on")} list {R("list")} tile {R("tile")} last {Hud.I.Root.Q("menu")?.Query(null, "tile").Last()?.worldBound.y:0} detail {R("detail")} scroll {v?.scrollOffset.y:0} bar {v?.verticalScroller.resolvedStyle.display} {v?.contentViewport.layout.width:0}";
+                if (s != was) Debug.Log($"BEETS probe {tag} f{f} {s}");
+                was = s;
+                yield return null;
+            }
+        }
         int render, only;
 
         // Real input: "real" hands control back to the keyboard and mouse code, and the rest queue device events.
@@ -226,6 +275,18 @@ namespace Beets
                 case "move":
                     In.Bot.move = new Vector2(F(1), F(2));
                     break;
+                case "hud":
+                    Hud.I.ShowHud(a[1] == "1");
+                    break;
+                case "spot": // x y z distance height fov [yaw]: look at something from the clearest side
+                    Spot(new Vector3(F(1), F(2), F(3)), F(4), F(5), F(6), a.Length > 7 ? F(7) : -1);
+                    break;
+                case "plan": // x z height half-size: a map view from straight above
+                    Spot(new Vector3(F(1), F(3), F(2)), 0, 0, 60, 0);
+                    G.Player.cam.orthographic = true;
+                    G.Player.cam.orthographicSize = F(4);
+                    G.Player.cam.transform.rotation = Quaternion.Euler(90, 0, 0);
+                    break;
                 case "walk":
                     G.Player.enabled = true;
                     G.Player.Frozen = false;
@@ -273,6 +334,18 @@ namespace Beets
                     break;
                 case "menu":
                     Menus.I.OpenMenu(a[1]);
+                    break;
+                case "tap": // class, and which one
+                    ((Action)Hud.I.Root.Query(null, a[1]).ToList()[(int)F(2)].userData)();
+                    break;
+                case "scroll":
+                    Hud.I.Root.Q("menu").Q<ScrollView>().scrollOffset = new Vector2(0, F(1));
+                    break;
+                case "music":
+                    Debug.Log($"BEETS music zone={G.Zone} {Sfx.Playing}");
+                    break;
+                case "probe": // log where the parts of the book are for the next few frames
+                    StartCoroutine(Probe((int)F(1), a.Length > 2 ? a[2] : ""));
                     break;
                 case "close":
                     Menus.I.CloseMenu();

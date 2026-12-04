@@ -92,6 +92,8 @@
 .veil.pre { opacity: 0; }
 .veil > .panel, .veil > .book { transition: scale 0.26s ease-out-back; }
 .veil.pre > .panel, .veil.pre > .book { scale: 0.93; }
+.veil > .book { transition: scale 0.16s ease-out; }
+.veil.pre > .book { scale: 0.98; }
 .panel { background-image: url("Art/panel.png"); -unity-slice-left: 150; -unity-slice-right: 150; -unity-slice-top: 150; -unity-slice-bottom: 150; -unity-slice-scale: 0.5px; padding: 64px 74px; color: var(--ink); }
 .plate { width: 52px; height: 52px; background-image: url("Art/disc.png"); -unity-background-image-tint-color: rgb(214, 46, 110); align-items: center; justify-content: center; flex-shrink: 0; }
 .plate .icon { width: 56%; height: 56%; -unity-background-image-tint-color: white; }
@@ -212,7 +214,7 @@
 .tiles { flex-direction: row; flex-wrap: wrap; }
 .tile { width: 168px; height: 182px; margin: 0 10px 12px 2px; padding: 10px 4px 0 4px; align-items: center; background-image: url("Art/card.png"); -unity-slice-left: 44; -unity-slice-right: 44; -unity-slice-top: 44; -unity-slice-bottom: 44; -unity-slice-scale: 0.5px; -unity-background-image-tint-color: rgb(250, 234, 208); transition: scale 0.14s ease-out-back, -unity-background-image-tint-color 0.14s; }
 .tile.on { scale: 1.04; }
-.tile.bought { scale: 1.16; }
+.tile.bought { scale: 1.1; }
 .tile .plate { width: 58px; height: 58px; -unity-background-image-tint-color: rgb(206, 178, 160); }
 .tile .n { font-size: 19px; -unity-text-align: middle-center; margin-top: 3px; }
 .tile.can { -unity-background-image-tint-color: rgb(255, 246, 226); }

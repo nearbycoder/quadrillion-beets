@@ -718,7 +718,6 @@ namespace Beets
             Player.Equip(0);
             Hud.I.Objective();
             Dirty();
-            Sfx.Music("day");
         }
     }
 }

@@ -10,7 +10,7 @@ namespace Beets.EditorTools
         {
             var importer = (AudioImporter)assetImporter;
             string name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
-            bool longTrack = name.StartsWith("music") || name.StartsWith("amb");
+            bool longTrack = name.StartsWith("music") || name.StartsWith("amb") || assetPath.Contains("/Score/");
             var settings = importer.defaultSampleSettings;
             settings.loadType = longTrack ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
             settings.compressionFormat = longTrack ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM;

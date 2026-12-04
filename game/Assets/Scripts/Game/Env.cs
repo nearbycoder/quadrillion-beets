@@ -9,7 +9,8 @@ namespace Beets
         public Texture2D noise;
         public float sunPower = 1.5f;
         float k;
-        string music = "";
+        string music = "", next = "";
+        float nextT;
         static readonly Color fogDay = new Color(.67f, .86f, .96f), fogCave = new Color(.17f, .12f, .29f);
         void OnEnable()
         {
@@ -43,12 +44,22 @@ namespace Beets
             RenderSettings.ambientSkyColor = Color.Lerp(new Color(.56f, .68f, .86f), new Color(.66f, .58f, .95f), k);
             RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.60f, .62f, .62f), new Color(.46f, .40f, .66f), k);
             RenderSettings.ambientGroundColor = Color.Lerp(new Color(.42f, .38f, .30f), new Color(.34f, .24f, .34f), k);
-            string want = cave ? "cave" : "day";
-            if (want != music && Game.I)
+            Music(cave);
+        }
+        /// <summary>Every part of the farm has its own music. A short visit across a border does not change it.</summary>
+        void Music(bool cave)
+        {
+            var g = Game.I;
+            if (!g) return;
+            string want = cave ? "cave" : g.InMenu ? "farm" : g.Zone == 1 || g.Zone == 2 ? "meadow" : g.Zone == 3 || g.Zone == 4 ? "coast" : g.Zone >= 6 ? "gate" : "farm";
+            if (want != next)
             {
-                music = want;
-                Sfx.Music(want);
+                next = want;
+                nextT = Time.unscaledTime + (cave || music == "cave" || g.InMenu ? 0 : 2.5f);
             }
+            if (next == music || Time.unscaledTime < nextT) return;
+            music = next;
+            Sfx.Music(music);
         }
     }
 }

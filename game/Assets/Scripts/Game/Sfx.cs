@@ -10,7 +10,9 @@ namespace Beets
         readonly Dictionary<string, List<AudioClip>> clips = new Dictionary<string, List<AudioClip>>();
         readonly List<AudioSource> pool = new List<AudioSource>();
         readonly Dictionary<string, float> last = new Dictionary<string, float>();
-        AudioSource music, amb;
+        AudioSource amb;
+        /// <summary>One source for each track, so they can cross-fade and carry on from where they left off.</summary>
+        readonly Dictionary<string, AudioSource> score = new Dictionary<string, AudioSource>();
         readonly Dictionary<string, int> asked = new Dictionary<string, int>();
         readonly Dictionary<string, AudioSource> loops = new Dictionary<string, AudioSource>();
         string want;
@@ -36,12 +38,23 @@ namespace Beets
                 s.minDistance = 3;
                 pool.Add(s);
             }
-            music = gameObject.AddComponent<AudioSource>();
-            music.loop = true;
-            music.volume = 0;
+            foreach (var c in Resources.LoadAll<AudioClip>("Score")) Track(c.name, c);
+            if (score.Count == 0) // a copy of the project without the recorded soundtrack
+            {
+                Track("farm", clips["music_day"][0]);
+                Track("cave", clips["music_cave"][0]);
+            }
             amb = gameObject.AddComponent<AudioSource>();
             amb.loop = true;
             amb.volume = 0;
+        }
+        void Track(string n, AudioClip c)
+        {
+            var s = score[n] = gameObject.AddComponent<AudioSource>();
+            s.playOnAwake = false;
+            s.clip = c;
+            s.loop = true;
+            s.volume = 0;
         }
         public static void Play(string n, float vol = 1, Vector3? p = null, float pitch = 0)
         {
@@ -75,10 +88,14 @@ namespace Beets
             s.pitch = Mathf.Lerp(s.pitch, pitch, Time.unscaledDeltaTime * 6);
             if (s.volume <= 0 && s.isPlaying) s.Stop();
         }
+        /// <summary>Cross-fade to a track: farm, meadow, coast, cave or gate.</summary>
         public static void Music(string n)
         {
-            if (I) I.want = n;
+            if (I) I.want = I.score.ContainsKey(n) ? n : "farm";
         }
+        /// <summary>What is audible now, for tests.</summary>
+        public static string Playing => string.Join(" ", System.Linq.Enumerable.Select(
+            System.Linq.Enumerable.Where(I.score, t => t.Value.isPlaying), t => $"{t.Key}:{t.Value.volume:0.00}@{t.Value.time:0.0}"));
         void Update()
         {
             AudioListener.volume = Master;
@@ -88,26 +105,25 @@ namespace Beets
                     l.Value.volume -= Time.unscaledDeltaTime * 2;
                     if (l.Value.volume <= 0) l.Value.Stop();
                 }
-            string cur = music.clip ? music.clip.name : null;
-            if (want != null && cur != "music_" + want)
+            if (want == null) return;
+            float dt = Time.unscaledDeltaTime, full = MusicVol * (Cine.Playing ? .4f : .55f);
+            foreach (var t in score)
             {
-                music.volume -= Time.unscaledDeltaTime * .5f;
-                if (music.volume <= 0 && clips.TryGetValue("music_" + want, out var c))
-                {
-                    music.clip = c[0];
-                    music.Play();
-                    if (clips.TryGetValue("amb_" + want, out var a))
-                    {
-                        amb.clip = a[0];
-                        amb.Play();
-                    }
-                }
+                var m = t.Value;
+                bool on = t.Key == want;
+                if (on && !m.isPlaying) m.Play();
+                m.volume = Mathf.MoveTowards(m.volume, on ? full : 0, dt * Mathf.Max(MusicVol, .1f) * .2f);
+                if (!on && m.volume <= 0 && m.isPlaying) m.Pause();
             }
-            else if (want != null)
+            var a = clips[want == "cave" ? "amb_cave" : "amb_day"][0];
+            if (amb.clip != a)
             {
-                music.volume = Mathf.MoveTowards(music.volume, MusicVol * .55f, Time.unscaledDeltaTime * .2f);
-                amb.volume = Mathf.MoveTowards(amb.volume, .35f, Time.unscaledDeltaTime * .2f);
+                amb.volume -= dt * .5f;
+                if (amb.volume > 0) return;
+                amb.clip = a;
+                amb.Play();
             }
+            amb.volume = Mathf.MoveTowards(amb.volume, .35f, dt * .2f);
         }
     }
 }
