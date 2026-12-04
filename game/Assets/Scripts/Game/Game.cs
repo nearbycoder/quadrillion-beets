@@ -531,7 +531,7 @@ namespace Beets
             if (away && !InMenu && (Web || Application.isMobilePlatform)) Save();
         }
         /// <summary>A browser tab can close without a word, so the web version saves more often.</summary>
-        static bool Web => Application.platform == RuntimePlatform.WebGLPlayer;
+        public static bool Web => Application.platform == RuntimePlatform.WebGLPlayer;
         void OnApplicationFocus(bool here)
         {
             if (!here && Web && !InMenu) Save();

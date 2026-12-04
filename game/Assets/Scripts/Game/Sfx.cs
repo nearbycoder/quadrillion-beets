@@ -93,6 +93,13 @@ namespace Beets
         {
             if (I) I.want = I.score.ContainsKey(n) ? n : "farm";
         }
+        /// <summary>Browsers unpack a whole track into memory, so there only the one that is playing stays loaded.</summary>
+        static bool Ready(AudioClip c)
+        {
+            if (!Game.Web || c.loadState == AudioDataLoadState.Loaded) return true;
+            if (c.loadState == AudioDataLoadState.Unloaded) c.LoadAudioData();
+            return false;
+        }
         /// <summary>What is audible now, for tests.</summary>
         public static string Playing => string.Join(" ", System.Linq.Enumerable.Select(
             System.Linq.Enumerable.Where(I.score, t => t.Value.isPlaying), t => $"{t.Key}:{t.Value.volume:0.00}@{t.Value.time:0.0}"));
@@ -111,9 +118,15 @@ namespace Beets
             {
                 var m = t.Value;
                 bool on = t.Key == want;
-                if (on && !m.isPlaying) m.Play();
+                if (on && !m.isPlaying && Ready(m.clip)) m.Play();
                 m.volume = Mathf.MoveTowards(m.volume, on ? full : 0, dt * Mathf.Max(MusicVol, .1f) * .2f);
-                if (!on && m.volume <= 0 && m.isPlaying) m.Pause();
+                if (on || m.volume > 0 || !m.isPlaying) continue;
+                if (!Game.Web) m.Pause();
+                else
+                {
+                    m.Stop();
+                    m.clip.UnloadAudioData();
+                }
             }
             var a = clips[want == "cave" ? "amb_cave" : "amb_day"][0];
             if (amb.clip != a)

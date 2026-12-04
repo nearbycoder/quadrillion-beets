@@ -16,6 +16,10 @@ namespace Beets.EditorTools
             settings.compressionFormat = longTrack ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM;
             settings.quality = .6f;
             importer.defaultSampleSettings = settings;
+            if (!longTrack) return;
+            settings.loadType = AudioClipLoadType.CompressedInMemory; // browsers cannot stream
+            settings.compressionFormat = AudioCompressionFormat.AAC;
+            importer.SetOverrideSampleSettings("WebGL", settings);
         }
     }
 }
