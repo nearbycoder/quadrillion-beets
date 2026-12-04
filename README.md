@@ -47,10 +47,30 @@ Then choose **Beets > 1** and **Beets > 2** in Unity. This makes the farm scene 
 
 ## Release a version
 
-Push a tag such as `v1.1`, and GitHub builds every version and puts the downloads on a release. Unity needs a licence to build, so this works only after you add three secrets under **Settings > Secrets and variables > Actions**:
+Push a tag such as `v1.1` and GitHub builds every version. It stages the Windows, Linux and web downloads in a draft release. Unity needs a licence to build, so add these secrets under **Settings > Secrets and variables > Actions**.
 
 - `UNITY_LICENSE`: the text inside your `Unity_lic.ulf` file. The [GameCI guide](https://game.ci/docs/github/activation) shows how to get one for free.
 - `UNITY_EMAIL` and `UNITY_PASSWORD`: your Unity account.
+
+### Sign and publish the Mac downloads
+
+On the Mac with your **Developer ID Application** certificate, use the app built by Unity's **Beets > 3. Build > Mac** menu, or extract `mac.tar` from the workflow's **Mac** artifact. The packaging script uses the Xcode command-line tools and uv. [Install uv](https://docs.astral.sh/uv/).
+
+Set up an Apple notarization profile once with `xcrun notarytool store-credentials`.
+
+```sh
+export MAC_SIGN_IDENTITY='Developer ID Application: Your Name (TEAMID)'
+bash macos/release.sh 'build/Quadrillion Beets.app' build/mac-dist --keychain-profile YOUR_PROFILE
+```
+
+The script signs a copy, notarizes the game and its Finder disk image, staples both tickets, and checks Gatekeeper. The ZIP contains the same stapled app for people using the original download link. To publish the finished draft, use its tag in both commands.
+
+```sh
+gh release upload v1.1 build/mac-dist/QuadrillionBeets-Mac.{dmg,zip} --clobber
+gh release edit v1.1 --draft=false
+```
+
+For automatic tag releases with an existing trusted macOS Actions runner, set the repository variables `MAC_RELEASE_RUNNER` (the runner label), `MAC_SIGN_IDENTITY` and `MAC_NOTARY_PROFILE`. The release job uses the certificate and notarization profile in that runner's Keychain.
 
 ## Licence
 

@@ -1,4 +1,4 @@
-# Builds the game for Windows, Mac, Linux and the web, and adds the downloads to the release for that version.
+# Builds the game for Windows, Mac, Linux and the web. The release Mac signs the Mac downloads.
 # To release a version:  git tag v1.1 && git push origin v1.1
 # Needs three secrets, explained in the README: UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD.
 name: Build the game
@@ -72,19 +72,36 @@ jobs:
   release:
     needs: build
     if: startsWith(github.ref, 'refs/tags/')
-    runs-on: macos-latest
+    runs-on: ${{ vars.MAC_RELEASE_RUNNER || 'ubuntu-latest' }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
+      - uses: actions/checkout@v7
+        if: vars.MAC_RELEASE_RUNNER != ''
       - uses: actions/download-artifact@v8
         with:
           merge-multiple: true
-      - name: Sign the Mac version, so Apple silicon will run it
+      - name: Sign and notarize on the configured Mac
+        if: vars.MAC_RELEASE_RUNNER != ''
+        env:
+          MAC_SIGN_IDENTITY: ${{ vars.MAC_SIGN_IDENTITY }}
+          MAC_NOTARY_PROFILE: ${{ vars.MAC_NOTARY_PROFILE }}
         run: |
           tar -xf mac.tar
-          codesign --force --deep --sign - "Quadrillion Beets.app"
-          ditto -c -k --keepParent "Quadrillion Beets.app" QuadrillionBeets-Mac.zip
-      - name: Add the downloads to the release
+          bash macos/release.sh 'Quadrillion Beets.app' mac-dist --keychain-profile "$MAC_NOTARY_PROFILE"
+      - name: Stage the downloads for this tag
         run: |
-          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber QuadrillionBeets-*
+          release=("$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY")
+          gh release view "${release[@]}" >/dev/null || gh release create "${release[@]}" --verify-tag --draft --generate-notes
+          gh release upload "${release[@]}" --clobber QuadrillionBeets-Windows.zip QuadrillionBeets-Linux.tar.gz QuadrillionBeets-Web.zip
+          if [[ -f mac-dist/QuadrillionBeets-Mac.dmg ]]; then
+            gh release upload "${release[@]}" --clobber mac-dist/QuadrillionBeets-Mac.{dmg,zip}
+          fi
+          metadata=$(gh release view "${release[@]}" --json assets,isDraft)
+          if jq -e '.isDraft' <<< "$metadata" >/dev/null; then
+            if jq -e '[.assets[].name] | index("QuadrillionBeets-Mac.dmg") != null and index("QuadrillionBeets-Mac.zip") != null' <<< "$metadata" >/dev/null; then
+              gh release edit "${release[@]}" --draft=false
+            else
+              echo "::notice::The Mac Actions artifact contains mac.tar. Follow the Mac signing steps in the README to finish this release."
+            fi
+          fi
