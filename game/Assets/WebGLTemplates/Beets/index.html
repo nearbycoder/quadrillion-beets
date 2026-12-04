@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>{{{ PRODUCT_NAME }}}</title>
+<link rel="icon" href="TemplateData/icon.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #2a0818; overflow: hidden; overscroll-behavior: none; }
+  #unity-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; background: #2a0818; }
+  #load { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; color: #ffe3ea;
+          font: 600 17px/1.4 ui-rounded, "Nunito", system-ui, sans-serif; background: radial-gradient(circle at 50% 38%, #8a1c4c, #2a0818 72%); transition: opacity .5s; text-align: center; padding: 20px; }
+  #load.done { opacity: 0; pointer-events: none; }
+  #load img { width: min(560px, 78vw); filter: drop-shadow(0 18px 30px rgba(0,0,0,.45)); animation: bob 3s ease-in-out infinite; }
+  #bar { width: min(420px, 72vw); height: 18px; border-radius: 9px; background: rgba(0,0,0,.35); overflow: hidden; border: 3px solid rgba(255,255,255,.14); }
+  #fill { height: 100%; width: 2%; border-radius: 9px; background: linear-gradient(#ff7cae, #d92a6c); transition: width .25s; }
+  #note { min-height: 1.4em; opacity: .85; }
+  #turn { position: fixed; inset: 0; display: none; place-items: center; text-align: center; padding: 30px; background: #2a0818; color: #ffe3ea; font: 700 22px/1.4 ui-rounded, "Nunito", system-ui, sans-serif; }
+  @media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) { #turn { display: grid; } }
+  @keyframes bob { 50% { transform: translateY(-8px); } }
+  @media (prefers-reduced-motion: reduce) { #load img { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="load"><img src="TemplateData/logo.webp" alt="Quadrillion Beets"><div id="bar"><div id="fill"></div></div><div id="note">Planting 86,396 beets</div></div>
+<div id="turn">Turn your phone sideways to farm.</div>
+<script>
+  const canvas = document.getElementById('unity-canvas'), load = document.getElementById('load'), fill = document.getElementById('fill'), note = document.getElementById('note');
+  const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform);
+  const gl = document.createElement('canvas').getContext('webgl2');
+  const config = {
+    dataUrl: 'Build/{{{ DATA_FILENAME }}}',
+    frameworkUrl: 'Build/{{{ FRAMEWORK_FILENAME }}}',
+#if USE_THREADS
+    workerUrl: 'Build/{{{ WORKER_FILENAME }}}',
+#endif
+#if USE_WASM
+    codeUrl: 'Build/{{{ CODE_FILENAME }}}',
+#endif
+    streamingAssetsUrl: 'StreamingAssets', companyName: {{{ JSON.stringify(COMPANY_NAME) }}}, productName: {{{ JSON.stringify(PRODUCT_NAME) }}}, productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+    autoSyncPersistentDataPath: true,
+    devicePixelRatio: Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 1.75),
+    showBanner: (m, t) => { if (t === 'error') fail(m); else console.warn(m); },
+  };
+  function fail(m) { note.textContent = m || 'The game could not start in this browser. The desktop version is a free download.'; fill.style.background = '#8d7480'; }
+  if (!gl) fail('This browser does not support WebGL 2, which the game needs. Try a current version of Chrome, Edge, Firefox or Safari.');
+  else {
+    const s = document.createElement('script');
+    s.src = 'Build/{{{ LOADER_FILENAME }}}';
+    s.onload = () => createUnityInstance(canvas, config, p => { fill.style.width = Math.max(2, p * 100) + '%'; if (p > .89) note.textContent = 'Almost there'; })
+      .then(u => { window.game = u; load.classList.add('done'); canvas.focus(); setTimeout(() => load.remove(), 700); }).catch(e => fail(String(e)));
+    s.onerror = () => fail('The game files could not be loaded. Check your connection and try again.');
+    document.body.appendChild(s);
+  }
+  // keep Tab, space and the arrow keys for the game, and take the keyboard back after a click
+  addEventListener('keydown', e => { if (['Tab', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault(); });
+  canvas.addEventListener('pointerdown', () => canvas.focus());
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+</script>
+</body>
+</html>

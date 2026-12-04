@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quadrillion Beets: a free farming game</title>
+<meta name="description" content="Pull up 86,396 beets with your bare hands, then with far sillier tools. A free, open-source game for Windows, Mac, Linux and your browser.">
+<meta name="theme-color" content="#5a1a12">
+<meta property="og:title" content="Quadrillion Beets">
+<meta property="og:description" content="Pull up 86,396 beets with your bare hands, then with far sillier tools. Free for everyone.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nearbycoder.github.io/quadrillion-beets/">
+<meta property="og:image" content="https://nearbycoder.github.io/quadrillion-beets/img/card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="preload" href="fonts/LilitaOne.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <video class="sky" src="media/hero.mp4" poster="media/hero.jpg" autoplay muted loop playsinline aria-hidden="true"></video>
+  <nav>
+    <a href="#trailer">Trailer</a><a href="#game">Game</a><a href="#download">Download</a><a href="https://github.com/nearbycoder/quadrillion-beets">GitHub</a><a class="cup" href="https://buymeacoffee.com/nearbycoder">Buy me a coffee</a>
+  </nav>
+  <div class="pitch">
+    <h1><img src="img/logo.webp" width="1300" height="603" alt="Quadrillion Beets"></h1>
+    <p>There are 86,396 beets in the ground. Pull up every last one.</p>
+    <div class="go">
+      <a class="btn big" href="#play">Play in your browser</a>
+      <a class="btn big quiet" id="get" href="#download">Download it free</a>
+    </div>
+  </div>
+  <div class="row" id="row" aria-hidden="true"></div>
+</header>
+
+<main>
+<section class="soil" id="trailer">
+  <p class="left"><b id="left">86,396</b> <span id="say">beets to go. Pull one.</span></p>
+  <video class="film" controls preload="none" playsinline poster="media/trailer.jpg" src="trailer.mp4">
+    <track kind="captions" srclang="en" label="English" src="media/trailer.vtt">
+  </video>
+</section>
+
+<section class="farm" id="game">
+  <figure class="wide"><video data-src="media/pull.mp4" poster="media/pull.jpg" muted loop playsinline preload="none"></video>
+    <figcaption><h2>Start with two hands</h2><p>Pull beets, sell beets, and spend the money on faster ways to pull beets.</p></figcaption></figure>
+  <figure><video data-src="media/tools.mp4" poster="media/tools.jpg" muted loop playsinline preload="none"></video>
+    <figcaption><h2>Then get ridiculous</h2><p>Pitchforks, vacuums, grenades and a small air force.</p></figcaption></figure>
+  <figure><video data-src="media/robots.mp4" poster="media/robots.jpg" muted loop playsinline preload="none"></video>
+    <figcaption><h2>Put robots to work</h2><p>Mend the broken ones and they harvest while you explore.</p></figcaption></figure>
+  <figure><video data-src="media/cave.mp4" poster="media/cave.jpg" muted loop playsinline preload="none"></video>
+    <figcaption><h2>Take the lift down</h2><p>There is a cave under the farm. It is full of beets too.</p></figcaption></figure>
+  <figure><video data-src="media/gate.mp4" poster="media/gate.jpg" muted loop playsinline preload="none"></video>
+    <figcaption><h2>Open the Great Gate</h2><p>Find every key, wake the standing stones, and see what is behind it.</p></figcaption></figure>
+</section>
+
+<section class="play" id="play">
+  <h2>Play it right here</h2>
+  <div class="screen" id="screen">
+    <img src="media/play.jpg" alt="The Sunken Garden, where the game begins" loading="lazy">
+    <button class="btn big" id="start">Play now</button>
+  </div>
+  <p>A 42 MB download. Your farm is saved in this browser. Use a mouse and keyboard, a controller, or touch. <a href="play/">Open it in its own tab</a></p>
+</section>
+
+<section class="get" id="download">
+  <h2>Download it free</h2>
+  <p>No adverts, no account and nothing to buy. The desktop version looks sharper and runs faster.</p>
+  <ul>
+    <li data-os="windows"><h3>Windows</h3><a class="btn" href="https://github.com/nearbycoder/quadrillion-beets/releases/latest/download/QuadrillionBeets-Windows.zip">Download for Windows</a>
+      <p>Unzip it and open Quadrillion Beets. If Windows warns you, choose <b>More info</b>, then <b>Run anyway</b>.</p></li>
+    <li data-os="mac"><h3>Mac</h3><a class="btn" href="https://github.com/nearbycoder/quadrillion-beets/releases/latest/download/QuadrillionBeets-Mac.zip">Download for Mac</a>
+      <p>For Apple silicon and Intel. If macOS blocks it, open <b>System Settings</b>, then <b>Privacy &amp; Security</b>, and choose <b>Open Anyway</b>.</p></li>
+    <li data-os="linux"><h3>Linux</h3><a class="btn" href="https://github.com/nearbycoder/quadrillion-beets/releases/latest/download/QuadrillionBeets-Linux.tar.gz">Download for Linux</a>
+      <p>Unpack it and run <code>QuadrillionBeets.x86_64</code>.</p></li>
+  </ul>
+</section>
+
+<section class="open">
+  <img src="img/mandrake.webp" width="336" height="460" alt="" loading="lazy">
+  <div><h2>It is all open source</h2>
+  <p>The code, the island and every model are yours to take apart. The models are written in Python and built by Blender, so you can grow your own.</p>
+  <a class="btn" href="https://github.com/nearbycoder/quadrillion-beets">See how it is made</a> <a class="btn gold" href="https://buymeacoffee.com/nearbycoder">Buy me a coffee</a></div>
+</section>
+</main>
+
+<footer><p>A tribute to <i>Quadrillion Carrots</i>, made with Unity and Blender. Not connected to the makers of that game.</p></footer>
+<script src="app.js"></script>
+</body>
+</html>

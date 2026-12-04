@@ -1,0 +1,15 @@
+Language: CSharp
+BasedOnStyle: Microsoft
+IndentWidth: 4
+ColumnLimit: 130
+NamespaceIndentation: All
+BreakBeforeBraces: Allman
+AllowShortBlocksOnASingleLine: Empty
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortLambdasOnASingleLine: All
+AllowShortEnumsOnASingleLine: true
+SortIncludes: Never
+SpaceAfterCStyleCast: false

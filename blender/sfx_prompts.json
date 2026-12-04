@@ -1,0 +1,267 @@
+{
+ "ach": [
+  "video game achievement unlocked jingle, triumphant brass and sparkling bells",
+  2.5,
+  1
+ ],
+ "beacon": [
+  "magical farm beacon activating, warm horn call and glowing hum, video game",
+  2.5,
+  1
+ ],
+ "bonk": [
+  "cartoon wooden bonk on the head, hollow and funny",
+  0.8,
+  2
+ ],
+ "boom": [
+  "vegetable bomb explosion, deep thump, dirt and leaves scattering, stylised video game",
+  3,
+  2
+ ],
+ "box": [
+  "heavy wooden crate dropped onto the ground, loud thud",
+  1.2,
+  2
+ ],
+ "buy": [
+  "cheerful cash register purchase with coins, short video game sound",
+  1,
+  1
+ ],
+ "catch": [
+  "catching a wriggling magical creature, squeal then happy success chime, video game",
+  2,
+  1
+ ],
+ "chest": [
+  "old treasure chest creaking open with magical sparkle, video game",
+  2.2,
+  1
+ ],
+ "click": [
+  "wooden button click, crisp and loud, close microphone",
+  1,
+  1
+ ],
+ "close": [
+  "closing a thick hardcover book, soft thump",
+  1.2,
+  1
+ ],
+ "open": [
+  "thick paper book opening and page turning, user interface",
+  0.6,
+  1
+ ],
+ "hover": [
+  "very soft tiny wooden tick, user interface hover",
+  0.5,
+  1
+ ],
+ "coin": [
+  "one gold coin flicked, bright metallic ring",
+  1,
+  3
+ ],
+ "deny": [
+  "soft low wooden double knock meaning no, friendly error, user interface",
+  0.5,
+  1
+ ],
+ "drink": [
+  "three quick refreshing gulps of water then a satisfied ahh, cartoon",
+  1.8,
+  1
+ ],
+ "elevator": [
+  "old wooden mine elevator starting with a clunk and descending, chains rattling",
+  4,
+  1
+ ],
+ "equip": [
+  "grabbing a metal tool with a leather glove, loud handling sound",
+  1,
+  2
+ ],
+ "field": [
+  "joyful victory fanfare with fiddle, banjo and bells, field completed, video game",
+  4,
+  1
+ ],
+ "fuse": [
+  "burning fuse fizzing quickly",
+  1.2,
+  1
+ ],
+ "gate": [
+  "big old wooden farm gate swinging open, long creak, latch clank",
+  3.2,
+  1
+ ],
+ "goal": [
+  "gentle two note marimba notification, new objective, video game",
+  0.8,
+  1
+ ],
+ "jump": [
+  "cartoon character jump, light whoosh and cloth movement",
+  1,
+  2
+ ],
+ "land": [
+  "boots landing on dirt after a jump, thud",
+  1,
+  2
+ ],
+ "launch": [
+  "pneumatic potato cannon firing, loud hollow thoomp",
+  1.4,
+  2
+ ],
+ "lever": [
+  "heavy wooden lever pulled with ratchet clunk",
+  0.8,
+  1
+ ],
+ "mandrake": [
+  "tiny cartoon creature screaming aaaah in panic, high pitched voice",
+  1.8,
+  3
+ ],
+ "pick": [
+  "grabbing a bunch of leaves, quick loud rustle",
+  1,
+  3
+ ],
+ "plane": [
+  "squadron of small propeller planes diving and passing overhead",
+  7,
+  1
+ ],
+ "pop": [
+  "juicy satisfying pop of a beet pulled out of soil, with a bit of dirt crumble, very short",
+  0.5,
+  5
+ ],
+ "portal": [
+  "magical well portal opening, swirling mystical energy and deep shimmer",
+  3.2,
+  1
+ ],
+ "radio": [
+  "old field radio squelch and beep, calling in air support",
+  1,
+  1
+ ],
+ "rake": [
+  "garden rake dragged through dirt, loud scrape",
+  1.2,
+  2
+ ],
+ "robot_angry": [
+  "cute little robot grumbling angrily, buzzing beeps",
+  0.7,
+  2
+ ],
+ "robot_happy": [
+  "cute little robot giggling with happy beeps",
+  0.6,
+  3
+ ],
+ "robot_on": [
+  "small robot power up sound, rising electronic beeps",
+  1.2,
+  1
+ ],
+ "sell": [
+  "many vegetables tumbling down a wooden chute followed by a shower of coins, video game",
+  2,
+  1
+ ],
+ "splash": [
+  "water splash, hand slapping a pond",
+  1.2,
+  1
+ ],
+ "squeak": [
+  "rubber toy squeak",
+  0.8,
+  2
+ ],
+ "stab": [
+  "shovel stabbing into soil, loud crunch",
+  1,
+  2
+ ],
+ "step": [
+  "one footstep on grass, boot, loud close microphone",
+  1,
+  4
+ ],
+ "step_stone": [
+  "single boot footstep on stone floor, short",
+  0.5,
+  4
+ ],
+ "stone": [
+  "ancient standing stone awakening, deep rumble, glowing magical choir hum",
+  5,
+  1
+ ],
+ "suck": [
+  "quick vacuum suction thup of a vegetable entering a tube",
+  0.5,
+  3
+ ],
+ "target": [
+  "arrow thuds into a wooden target, then a bell rings",
+  1.6,
+  1
+ ],
+ "throw": [
+  "fast arm throw swoosh, loud",
+  1,
+  2
+ ],
+ "tug": [
+  "pulling a weed out of the ground, roots ripping from soil, loud",
+  1.2,
+  4
+ ],
+ "unlock": [
+  "old iron key turning in a big padlock, heavy clunk, padlock falls open",
+  1.6,
+  1
+ ],
+ "upgrade": [
+  "magical upgrade jingle, rising sparkling harp and bells, video game",
+  1.6,
+  1
+ ],
+ "vision": [
+  "mystical x-ray vision activating, soft reversed shimmer and pulse",
+  1.8,
+  1
+ ],
+ "whoosh": [
+  "quick swing of a stick through the air, swoosh",
+  1,
+  3
+ ],
+ "vacuum": [
+  "steady loud vacuum cleaner motor running, constant hum, seamless",
+  4,
+  1
+ ],
+ "amb_day": [
+  "sunny countryside ambience, birds singing, gentle breeze in trees, distant farm, no music",
+  22,
+  1
+ ],
+ "amb_cave": [
+  "large cave ambience, slow water drips with echo, low airy rumble, no music",
+  22,
+  1
+ ]
+}

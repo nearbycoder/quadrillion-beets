@@ -1,0 +1,38 @@
+# Publishes the website, with the web version of the game and the trailer from the latest release.
+name: Publish the website
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/workflows/site.yml']
+  workflow_run:
+    workflows: ['Build the game']
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: pages
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Add the game
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -p QuadrillionBeets-Web.zip
+          unzip -q QuadrillionBeets-Web.zip -d site/play
+      - name: Add the trailer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download trailer -p trailer.mp4 -D site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5

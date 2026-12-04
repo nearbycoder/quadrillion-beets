@@ -1,0 +1,90 @@
+# Builds the game for Windows, Mac, Linux and the web, and adds the downloads to the release for that version.
+# To release a version:  git tag v1.1 && git push origin v1.1
+# Needs three secrets, explained in the README: UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD.
+name: Build the game
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  licence:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -n "$UNITY_LICENSE" ]; then echo "ready=yes" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Nothing was built. Add the Unity licence secrets described in the README."; fi
+
+  build:
+    needs: licence
+    if: needs.licence.outputs.ready == 'yes'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, target: StandaloneWindows64 }
+          - { name: Mac, target: StandaloneOSX }
+          - { name: Linux, target: StandaloneLinux64 }
+          - { name: Web, target: WebGL }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: game/Library
+          key: library-${{ matrix.target }}-${{ hashFiles('game/Assets/**', 'game/Packages/**', 'game/ProjectSettings/**') }}
+          restore-keys: library-${{ matrix.target }}-
+      - name: Make room for Unity
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - uses: game-ci/unity-builder@v5
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: game
+          targetPlatform: ${{ matrix.target }}
+          buildMethod: Beets.EditorTools.BeetsBuild.${{ matrix.name }}
+          versioning: None
+          allowDirtyBuild: true
+      - name: Pack
+        run: |
+          sudo chown -R "$USER" build && cd build && rm -rf ./*DoNotShip ./*/*DoNotShip
+          case ${{ matrix.name }} in
+            Windows) cd Windows && zip -qr ../QuadrillionBeets-Windows.zip . ;;
+            Linux) tar -czf QuadrillionBeets-Linux.tar.gz -C Linux . ;;
+            Web) cd Web && zip -qr ../QuadrillionBeets-Web.zip . ;;
+            Mac) tar -cf mac.tar "Quadrillion Beets.app" ;;
+          esac
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            build/QuadrillionBeets-*
+            build/mac.tar
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - name: Sign the Mac version, so Apple silicon will run it
+        run: |
+          tar -xf mac.tar
+          codesign --force --deep --sign - "Quadrillion Beets.app"
+          ditto -c -k --keepParent "Quadrillion Beets.app" QuadrillionBeets-Mac.zip
+      - name: Add the downloads to the release
+        run: |
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --clobber QuadrillionBeets-*
