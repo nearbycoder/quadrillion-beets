@@ -2,7 +2,7 @@
 
 There are 86,396 beets in the ground. Pull them up, sell them, buy better ways to pull them up, put robots to work, and find out what is behind the Great Gate.
 
-**[Play it in your browser](https://nearbycoder.github.io/quadrillion-beets/#play)** · **[Download it for Windows, Mac or Linux](https://github.com/nearbycoder/quadrillion-beets/releases/latest)** · **[Watch the trailer](https://nearbycoder.github.io/quadrillion-beets/#trailer)**
+**[Play it in your browser](https://nearbycoder.github.io/quadrillion-beets/#play)** · **[Download it for Windows, Mac or Linux](https://github.com/nearbycoder/quadrillion-beets/releases/latest)** · **[Watch the trailer](https://nearbycoder.github.io/quadrillion-beets/#trailer)** · **[Get the strategy guide](https://nearbycoder.github.io/quadrillion-beets/#guide)**
 
 It is free and open source. If you enjoy it, you can [buy me a coffee](https://buymeacoffee.com/nearbycoder).
 
@@ -44,10 +44,11 @@ Then choose **Beets > 1** and **Beets > 2** in Unity. This makes the farm scene 
 | `game/Assets/Scripts/Game/Upgrades.cs` | Every upgrade, value and price |
 | `game/Assets/Editor/BeetsBuild.cs` | Puts the farm scene together and builds the game |
 | `site/` | The website |
+| `guide/` | The [strategy guide](guide/README.md) |
 
 ## Release a version
 
-Push a tag such as `v1.1` and GitHub builds every version. It stages the Windows, Linux and web downloads in a draft release. Unity needs a licence to build, so add these secrets under **Settings > Secrets and variables > Actions**.
+Push a tag such as `v1.1` and GitHub builds every version. It stages the Windows, Linux and web downloads in a draft release. Those builds do not have the recorded soundtrack, which is not in the repository, so build on a computer that has it to include it. Unity needs a licence to build, so add these secrets under **Settings > Secrets and variables > Actions**.
 
 - `UNITY_LICENSE`: the text inside your `Unity_lic.ulf` file. The [GameCI guide](https://game.ci/docs/github/activation) shows how to get one for free.
 - `UNITY_EMAIL` and `UNITY_PASSWORD`: your Unity account.
@@ -74,7 +75,8 @@ For automatic tag releases with an existing trusted macOS Actions runner, set th
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The models, textures, music and pictures are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), so you can use them anywhere if you credit Quadrillion Beets. Two things have their own terms:
+The code is under the [MIT licence](LICENSE). The models, textures, music in `game/Assets/Resources/Audio` and pictures are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), so you can use them anywhere if you credit Quadrillion Beets. Three things have their own terms:
 
+- **The recorded soundtrack** was made with [ElevenLabs](https://elevenlabs.io/terms-of-use), which allows it in the game but not as separate files, so it is not in this repository. Without it the game plays two simpler tracks. `blender/music.py` can record a new one.
 - **Sound effects** in `game/Assets/Resources/Audio`, apart from the music, were made with [ElevenLabs](https://elevenlabs.io/terms-of-use). Use them in this game and versions of it, not as a separate sound library.
 - **Fonts**: Fredoka, Nunito and Lilita One are under the [Open Font License](https://openfontlicense.org).

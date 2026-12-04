@@ -69,6 +69,21 @@ nav a:hover { text-decoration: underline; }
 .screen .btn { position: relative; }
 .full { margin-bottom: 20px; }
 
+/* the strategy guide, on a comic-book sunburst */
+.guide { position: relative; overflow: clip; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: clamp(30px, 6vw, 90px); padding: clamp(60px, 8vw, 110px) var(--edge); background: #ffc93c; color: var(--ink); }
+.guide::before { content: ""; position: absolute; z-index: -1; inset: -60%; background: repeating-conic-gradient(from 4deg at 42% 50%, #ffdf6b 0 7.5deg, transparent 0 15deg); }
+.guide h2 { font-size: clamp(36px, 5vw, 66px); }
+.guide p { font-size: 20px; max-width: 28em; margin: 14px 0 26px; }
+.guide .btn { margin: 0 8px 14px 0; }
+.guide .fine { font-size: 16px; margin: 10px 0 0; }
+.pages { position: relative; display: block; width: min(88%, 560px); aspect-ratio: 1.02; margin: auto; }
+.pages img { position: absolute; top: 4%; left: 18%; height: 92%; width: auto; border-radius: 5px; box-shadow: 0 14px 34px rgb(74 18 48 / .38); transition: rotate .35s cubic-bezier(.3, 1.6, .5, 1), translate .35s cubic-bezier(.3, 1.6, .5, 1); rotate: -3deg; }
+.pages img:nth-child(1) { height: 84%; top: 9%; rotate: 13deg; translate: 34% 2%; }
+.pages img:nth-child(2) { height: 84%; top: 9%; rotate: -13deg; translate: -24% 2%; }
+.pages:hover img:nth-child(1) { rotate: 17deg; translate: 42% 3%; }
+.pages:hover img:nth-child(2) { rotate: -17deg; translate: -32% 3%; }
+.pages:hover img:nth-child(3) { rotate: 0deg; translate: 0 -2%; }
+
 .get { padding: clamp(60px, 8vw, 110px) var(--edge); background: var(--cream); color: var(--ink); }
 .get > p { margin: 10px 0 clamp(24px, 3vw, 40px); font-size: 20px; max-width: 34em; }
 .get ul { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(26px, 4vw, 60px); }
@@ -89,8 +104,8 @@ footer { position: relative; padding: 26px var(--edge) 34px; background: var(--d
   .pitch { text-align: center; } .pitch p { margin-inline: auto; } .pitch h1 img { margin-inline: auto; } .go { justify-content: center; }
   .hero::after { background: linear-gradient(rgb(58 8 30 / .1), rgb(58 8 30 / .5)); }
   .farm { grid-template-columns: 1fr; } .farm .wide video { aspect-ratio: 16 / 10; }
-  .get ul { grid-template-columns: 1fr; }
+  .get ul, .guide { grid-template-columns: 1fr; } .guide { text-align: center; } .guide p { margin-inline: auto; } .guide .btn { margin-inline: 4px; } .guide::before { background-image: repeating-conic-gradient(from 4deg at 50% 39%, #ffdf6b 0 7.5deg, transparent 0 15deg); }
   .screen { aspect-ratio: 4 / 3; width: 100%; }
 }
 @media (max-width: 520px) { .btn.gold { margin: 12px 0 0; } .open { flex-direction: column-reverse; align-items: center; text-align: center; gap: 0; } .open div { padding-bottom: 26px; } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .beet:hover img, .beet.in { animation: none; } .btn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .beet:hover img, .beet.in { animation: none; } .btn, .pages img { transition: none; } }

@@ -1,0 +1,106 @@
+@font-face { font-family: Lilita; src: url(../site/fonts/LilitaOne.woff2) }
+@font-face { font-family: Nunito; src: url(../site/fonts/Nunito.woff2); font-weight: 200 1000 }
+@page { size: 816px 1056px; margin: 0 }
+* { box-sizing: border-box; margin: 0; padding: 0 }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact }
+body { font: 700 12.6px/1.36 Nunito; color: #2c1420; background: #555 }
+a { color: inherit; text-decoration: none }
+.page { position: relative; width: 816px; height: 1056px; overflow: hidden; break-after: page; background-size: cover; --c: #b3123f; --d: #6d0a2a; --l: #ffe3ea }
+.page > .in { position: absolute; inset: 30px 44px 46px 36px }
+.page.left > .in { inset: 30px 36px 46px 44px }
+b, strong { font-weight: 1000 }
+h3 { font: 400 19px/1.05 Lilita; color: var(--c); letter-spacing: .2px }
+p + p { margin-top: 6px }
+
+/* the coloured tab on the outer edge, and the page number */
+.tab { position: absolute; right: 0; top: 150px; width: 26px; height: 220px; background: var(--c); border: 2.5px solid #2c0a18; border-right: 0; border-radius: 12px 0 0 12px; color: #fff; font: 400 14px/22px Lilita; letter-spacing: 1px; text-align: center; writing-mode: vertical-rl }
+.left .tab { right: auto; left: 0; border: 2.5px solid #2c0a18; border-left: 0; border-radius: 0 12px 12px 0; transform: none }
+.no { position: absolute; right: 14px; bottom: 10px; min-width: 34px; height: 34px; border-radius: 50%; background: var(--c); border: 2.5px solid #2c0a18; color: #fff; font: 400 16px/29px Lilita; text-align: center }
+.left .no { right: auto; left: 14px }
+.foot { position: absolute; bottom: 16px; left: 64px; right: 64px; font: 400 11px/16px Lilita; letter-spacing: .8px; color: var(--d); text-align: right }
+.left .foot { text-align: left }
+
+.T { position: relative; display: block; flex: none }
+.T svg { position: absolute; inset: 0; overflow: visible }
+.T span { position: absolute; left: 0; top: 0; font: 400 12px Lilita; color: transparent; white-space: nowrap }
+.burst { position: absolute; display: grid; place-items: center; text-align: center; z-index: 5 }
+.burst svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.burst b { position: relative; font: 400 16px/1 Lilita; padding: 0 16% }
+
+/* pictures */
+.ph { position: relative; display: block; border: 4px solid #fff; outline: 2.5px solid #2c0a18; background: #222; overflow: hidden }
+.ph img { display: block; width: 100%; height: 100%; object-fit: cover }
+.tl { transform: rotate(-1.6deg) } .tr { transform: rotate(1.4deg) }
+.ring { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border: 5px solid #ffe01a; outline: 2px solid #2c0a18; border-radius: 50% }
+.here { position: absolute; left: 50%; top: 50%; transform: translate(20px, -44px) rotate(-6deg); background: #ffe01a; border: 2px solid #2c0a18; color: #b3123f; font: 400 13px/1 Lilita; padding: 3px 7px; border-radius: 7px }
+
+.card { position: relative; background: #fffdf6; border: 2.5px solid #2c0a18; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column }
+.card img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-bottom: 2.5px solid #2c0a18 }
+.card .t { padding: 5px 8px 7px; font-size: 11.2px; line-height: 1.27; font-weight: 800 }
+.card .t h3 { font-size: 14.5px; margin-bottom: 1px; padding-right: 2px }
+.card .w { position: absolute; right: 5px; top: 5px; background: #2c0a18; color: #ffe01a; font: 400 12px/1 Lilita; padding: 4px 7px; border-radius: 20px }
+.card > .pin { left: 19px; top: 19px }
+.card .pr { position: relative }
+.grid { display: grid; gap: 9px }
+.g2 { grid-template-columns: 1fr 1fr } .g3 { grid-template-columns: repeat(3, 1fr) } .g4 { grid-template-columns: repeat(4, 1fr) }
+
+/* map */
+.map { position: relative; border: 4px solid #fff; outline: 3px solid #2c0a18; border-radius: 6px; overflow: hidden; box-sizing: content-box; background: #222 }
+.map > img { width: 100%; height: 100%; display: block; object-fit: cover }
+.over { position: absolute; inset: 0; width: 100%; height: 100% }
+.pin { position: absolute; width: 24px; height: 24px; margin: -12px; border-radius: 50%; border: 2px solid #fff; outline: 1.8px solid #1c0610; font: 400 10.5px/20px Lilita; font-style: normal; text-align: center; background: #111; color: #fff; letter-spacing: -.2px; z-index: 3 }
+.pin.F { background: #ffd21f; color: #5b2b00 } .pin.C { background: #8a4b12; color: #fff3d0 } .pin.T { background: #e11d2e } .pin.K { background: #111; color: #ffd21f }
+.pin.R { background: #1769d2 } .pin.S { background: #0f9d90 } .pin.W { background: #36b7f0; color: #06324a } .pin.P { background: #ffb800; color: #4a1d00 } .pin.X { background: #7a2bd0; font-size: 9.5px } .pin.G { background: #5c3a1c; color: #ffe08a }
+.fnum { position: absolute; transform: translate(-50%, -50%); font: 400 30px/1 Lilita; font-style: normal; color: #fff; text-shadow: 2px 0 #2c0a18, -2px 0 #2c0a18, 0 2px #2c0a18, 0 -2px #2c0a18, 1.4px 1.4px #2c0a18, -1.4px 1.4px #2c0a18, 1.4px -1.4px #2c0a18, -1.4px -1.4px #2c0a18, 0 4px #2c0a18; z-index: 2 }
+.mlab { position: absolute; transform: translate(-50%, -50%); font: 400 12.5px/1.05 Lilita; font-style: normal; background: #fff; border: 2px solid #2c0a18; border-radius: 8px; padding: 3px 7px; white-space: nowrap; z-index: 4; text-align: center }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 13px; font: 400 12px/24px Lilita; margin: 9px 0 }
+.legend span { display: inline-flex; align-items: center; gap: 5px }
+.pin.s { position: static; display: inline-block; margin: 0; width: 21px; height: 21px; line-height: 17px; font-size: 10px; flex: none }
+
+/* boxes */
+.box { position: relative; background: #fffdf6; border: 3px solid #2c0a18; border-radius: 14px; padding: 12px 14px }
+.box.c { background: var(--l) }
+.box > h3:first-child { margin-bottom: 5px }
+.tip { position: relative; background: #fffdf6; border: 3px solid #2c0a18; border-radius: 18px; padding: 11px 15px 12px }
+.tip h3 { margin-bottom: 3px }
+.prof { position: relative; display: flex; align-items: center; gap: 6px }
+.prof > img { flex: none; margin: -14px 0 -8px }
+.prof .tip { flex: 1 }
+.prof .tip::before { content: ""; position: absolute; left: -15px; top: 50%; border: 9px solid transparent; border-right: 15px solid #2c0a18; border-left: 0; margin-top: -9px }
+.prof .tip::after { content: ""; position: absolute; left: -10px; top: 50%; border: 6px solid transparent; border-right: 11px solid #fffdf6; border-left: 0; margin-top: -6px }
+.prof.r { flex-direction: row-reverse }
+.prof.r .tip::before { left: auto; right: -15px; border: 9px solid transparent; border-left: 15px solid #2c0a18; border-right: 0 }
+.prof.r .tip::after { left: auto; right: -10px; border: 6px solid transparent; border-left: 11px solid #fffdf6; border-right: 0 }
+.kick { display: inline-block; background: #2c0a18; color: #ffe01a; font: 400 15px/1 Lilita; letter-spacing: 1px; padding: 6px 12px; border-radius: 7px; transform: rotate(-1.5deg) }
+
+table { border-collapse: separate; border-spacing: 0; width: 100%; background: #fffdf6; border: 2.5px solid #2c0a18; border-radius: 10px; overflow: hidden; font-size: 12px; font-weight: 800 }
+th { background: var(--c); color: #fff; font: 400 13px/1 Lilita; letter-spacing: .4px; text-align: left; padding: 6px 9px }
+td { padding: 4.5px 9px; vertical-align: middle }
+tr:nth-child(even) td { background: var(--l) }
+td.r, th.r { text-align: right }
+.steps { list-style: none; flex: 1 }
+.steps li { position: relative; padding: 0 0 8px 34px; font-size: 12.9px; line-height: 1.33; min-height: 33px }
+.steps li::before { content: attr(data-n); position: absolute; left: 0; top: -1px; width: 25px; height: 25px; border-radius: 50%; background: var(--c); border: 2.5px solid #2c0a18; color: #fff; font: 400 14px/20px Lilita; text-align: center }
+.lede { display: inline-block; background: #fffdf6; border: 2.5px solid #2c0a18; border-radius: 10px; padding: 6px 12px }
+.facts { display: flex; gap: 8px }
+.facts div { flex: 1; background: var(--c); border: 2.5px solid #2c0a18; border-radius: 10px; color: #fff; text-align: center; padding: 6px 4px 7px; font: 400 11.5px/1.1 Lilita; letter-spacing: .3px }
+.facts b { display: block; font: 400 24px/1 Lilita; color: #ffe86b }
+.k { display: inline-block; background: #fff; border: 1.8px solid #2c0a18; border-bottom-width: 3.5px; border-radius: 5px; font: 400 11px/1 Lilita; padding: 3px 6px; white-space: nowrap }
+.k.p { background: #2c0a18; color: #fff; border-radius: 20px; border-bottom-width: 1.8px }
+.dot { display: inline-grid; place-items: center; background: var(--c); border: 2.5px solid #2c0a18; border-radius: 50%; flex: none }
+.row { display: flex; gap: 12px } .row > * { min-width: 0 }
+.col { display: flex; flex-direction: column; gap: 11px }
+.f1 { flex: 1 }
+.pgref { color: var(--c); font: 400 12px/1 Lilita; white-space: nowrap }
+.chk { display: inline-block; width: 14px; height: 14px; border: 2px solid #2c0a18; border-radius: 4px; background: #fff; flex: none; vertical-align: -3px }
+.ck { columns: 2; column-gap: 14px; font-size: 11.2px; line-height: 1.25; font-weight: 800 }
+.ck.c3 { columns: 3 } .ck.c4 { columns: 4 }
+.ck div { break-inside: avoid; padding: 2.4px 0 2.4px 21px; position: relative }
+.ck .chk { position: absolute; left: 0; top: 2.5px }
+
+.up { font-size: 11.2px } .up td { padding: 4.4px 7px; line-height: 1.22 } .big .up { font-size: 12px } .big .up td { padding: 7.4px 8px } .up th { padding: 5px 7px; font-size: 13.5px }
+.up td:first-child { white-space: nowrap; font-weight: 1000 }
+.up .ic { display: inline-grid; place-items: center; width: 17px; height: 17px; background: var(--c); border-radius: 50%; margin-right: 5px; vertical-align: -4px }
+.up .ic img { width: 12px; height: 12px }
+
+.tip .pin.s { margin: 0 4px; vertical-align: -5px }

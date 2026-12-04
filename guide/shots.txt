@@ -1,0 +1,550 @@
+new
+hud 1
+coins 500000
+wait 1
+menu Player
+wait 1
+tap tile 9
+wait .6
+shot bought
+maxall
+close
+menu Player
+wait .5
+shot maxed
+close
+new
+hud 1
+wait 1
+coins 137
+go -72 -2 250 14
+wait 1
+fire 1
+wait 1.4
+shot s_hand
+fire 0
+wait .5
+shot s_hud
+hud 0
+lv pfpower 8
+lv pfwidth 5
+lv pflen 5
+lv rkwidth 3
+lv rklen 3
+lv vrad 4
+lv vcount 5
+lv vrange 4
+lv bag 8
+tool Pitchfork
+tool Rake
+tool Vacuum
+tool Beacon
+wait 5
+go -30 41.5 0 24
+equip Pitchfork
+wait .6
+fire 1
+wait .45
+shot s_Pitchfork2
+wait 1.7
+fire 0
+wait .6
+equip Rake
+wait .6
+fire 1
+wait .45
+shot s_Rake
+fire 0
+equip Pitchfork
+go -30 44 0 24
+wait .4
+fire 1
+wait 1.4
+fire 0
+equip Vacuum
+wait .6
+fire 1
+wait .35
+shot s_Vacuum
+fire 0
+robots
+coins 2000
+equip Beacon
+go -21 66 300 8
+wait 5
+fire 1
+wait .4
+fire 0
+wait 7
+shot s_Beacon
+new
+hud 0
+wait 1
+maxall
+tool Launcher
+tool Boomerang
+tool Airstrike
+wait 4
+equip Launcher
+go -27 62 20 6
+wait .6
+fire 1
+wait .8
+shot s_Launcher
+fire 0
+equip Boomerang
+go -20 72 40 8
+wait .6
+fire 1
+wait .5
+shot s_Boomerang
+fire 0
+equip Airstrike
+go -34 88 0 6
+wait .5
+fire 1
+wait .2
+fire 0
+wait 4.2
+shot s_Airstrike3
+new
+hud 0
+wait 1
+go -30 72 180 0
+wait .3
+mandrake -30 65
+fly -29.4 3.7 59 -8 4
+wait .7
+shot s_m3
+wait .15
+shot s_m4
+walk
+go 40 6 45 10
+wait .3
+bare 56 14 2.2
+boombeet 56 14
+fly 54.2 4.5 11.4 35 24
+wait .6
+shot s_b0
+walk
+new
+hud 0
+wait 1.5
+spot 19.5 3.1 9.0 6 2.2 50
+wait 0.35
+shot key0
+spot 16.2 3.1 14.8 6.5 2.8 52
+wait 0.35
+shot chest0
+spot 23.2 8.2 9 3.2 -.2 70 270
+wait .4
+shot target0
+spot -20 4 -8.2 5 1.5 50 60
+wait .4
+shot fount0
+spot 8.023 3.876 29.944 6.5 2.8 52
+wait 0.35
+shot chest1
+spot -1.099 3.397 -31.481 6.5 2.8 52
+wait 0.35
+shot chest2
+spot 30.981 10.5 1.082 13 1.5 48
+wait 0.35
+shot target1
+spot -36.0 4.0 0.0 11 3 55
+wait 0.35
+shot gate0
+spot -9.923 4.0009999999999994 34.605 11 3 55
+wait 0.35
+shot gate1
+spot 28.368 4.0009999999999994 22.164 11 3 55
+wait 0.35
+shot gate2
+spot 25.896 4.0 -25.008 11 3 55
+wait 0.35
+shot gate3
+spot -21.16 3.999 -29.125 11 3 55
+wait 0.35
+shot gate4
+spot -70 3.0 -5.5 6 2.2 50
+wait 0.35
+shot key1
+spot -101 3.2 9 5 2.2 52 120
+wait .4
+shot chest3
+spot -101 6.6 -8 13 1.5 48
+wait 0.35
+shot target2
+spot -23.0 3.116 39.837 5 1.8 48
+wait 0.35
+shot robot0
+spot -13.166 2.409 67.732 5 1.8 48
+wait 0.35
+shot robot1
+spot -39.703 2.586 58.862 5 1.8 48
+wait 0.35
+shot robot2
+spot 69 3.2 56 5 1.8 48
+wait 0.35
+shot robot3
+spot 63 3.2 56 5 1.8 48
+wait 0.35
+shot robot4
+spot 97.463 2.704 10.244 5 1.8 48
+wait 0.35
+shot robot5
+spot -43.763 5.197 -45.318 5 1.8 48
+wait 0.35
+shot robot6
+spot -60.222 9.77 -66.883 5 1.8 48
+wait 0.35
+shot robot7
+spot 40.283 3.404 -38.901 5 1.8 48
+wait 0.35
+shot robot8
+spot 87.155 2.804 -35.213 5 1.8 48
+wait 0.35
+shot robot9
+spot 10.02 2.598 -71.299 5 1.8 48
+wait 0.35
+shot robot10
+spot 5 -39.955 -256 5 1.8 48
+wait 0.35
+shot robot11
+spot -5 -40.098 -256 5 1.8 48
+wait 0.35
+shot robot12
+spot 194 3.4 -6 5 1.8 48
+wait 0.35
+shot robot13
+spot 200 3.4 -8 5 1.8 48
+wait 0.35
+shot robot14
+spot 200 3.4 10 5 1.8 48
+wait 0.35
+shot robot15
+spot -24.743 2.944 71.859 5 2 50
+wait 0.35
+shot fount1
+spot 25.0 2.76 43.301 5 2 50
+wait 0.35
+shot fount2
+spot -69.421 11.823 -82.733 5 2 50
+wait 0.35
+shot fount3
+spot 12.891 2.309 -60.645 5 2 50
+wait 0.35
+shot fount4
+spot -4 -40.105 -264 5 2 50
+wait 0.35
+shot fount5
+spot 220 3.4 2 5 2 50
+wait 0.35
+shot fount6
+spot -41.013 2.798 73.236 6 2.2 50
+wait 0.35
+shot key2
+spot 113.053 2.788 25.286 6 2.2 50
+wait 0.35
+shot key3
+spot 64 3.2 48 6 2.2 50
+wait 0.35
+shot key4
+spot -13.821 4.723 -73.026 6 2.2 50
+wait 0.35
+shot key5
+spot 20.965 3.346 -80.164 6 2.2 50
+wait 0.35
+shot key6
+spot 213.5 3.4 -24 6 2.2 50
+wait 0.35
+shot key7
+spot -44.589 2.85 40.148 6.5 2.8 52
+wait 0.35
+shot chest4
+spot -4.118 3.011 117.928 6.5 2.8 52
+wait 0.35
+shot chest5
+spot -61.0 2.259 105.655 6.5 2.8 52
+wait 0.35
+shot chest6
+spot 113.116 3.23 45.702 6.5 2.8 52
+wait 0.35
+shot chest7
+spot 24.404 2.721 54.813 6.5 2.8 52
+wait 0.35
+shot chest8
+spot 86 3.2 73 6.5 2.8 52
+wait 0.35
+shot chest9
+spot -85.797 11.73 -71.992 6.5 2.8 52
+wait 0.35
+shot chest10
+spot -7.321 0.295 -83.68 6.5 2.8 52
+wait 0.35
+shot chest11
+spot 57.436 0.278 -8.072 6.5 2.8 52
+wait 0.35
+shot chest12
+spot 35.57 12.356 -95.728 6.5 2.8 52
+wait 0.35
+shot chest13
+spot 33 -39.833 -228 6.5 2.8 52
+wait 0.35
+shot chest14
+spot -33 -39.795 -230 6.5 2.8 52
+wait 0.35
+shot chest15
+spot 220 3.228 46 6.5 2.8 52
+wait 0.35
+shot chest16
+spot 245 3.4 -44 6.5 2.8 52
+wait 0.35
+shot chest17
+spot 16.0 3.008 27.713 2.1 1.0 42
+wait 0.35
+shot fig0
+spot 16.0 3.4 27.713 8 3.5 55 240
+wait .4
+shot figw0
+spot -20.838 2.854 118.177 2.1 1.0 42
+wait 0.35
+shot fig1
+spot -20.838 2.854 118.177 11 4.5 55
+wait 0.35
+shot figw1
+spot 46 3.2 73.5 2.1 1.0 42
+wait 0.35
+shot fig2
+spot 46 3.2 73.5 11 4.5 55
+wait 0.35
+shot figw2
+spot 117.354 2.284 12.334 2.1 1.0 42
+wait 0.35
+shot fig3
+spot 117.354 2.284 12.334 11 4.5 55
+wait 0.35
+shot figw3
+spot -101.539 11.449 -53.989 2.1 1.0 42
+wait 0.35
+shot fig4
+spot -101.539 11.449 -53.989 11 4.5 55
+wait 0.35
+shot figw4
+spot -1.954 1.483 -55.966 2.1 1.0 42
+wait 0.35
+shot fig5
+spot -1.954 1.483 -55.966 11 4.5 55
+wait 0.35
+shot figw5
+spot 41.57 12.477 -102.728 2.1 1.0 42
+wait 0.35
+shot fig6
+spot 41.57 12.477 -102.728 11 4.5 55
+wait 0.35
+shot figw6
+spot 25 -40.328 -264 2.1 1.0 42
+wait 0.35
+shot fig7
+spot 25 -40.328 -264 11 4.5 55
+wait 0.35
+shot figw7
+spot 188 2.832 -14 2.1 1.0 42
+wait 0.35
+shot fig8
+spot 188 2.832 -14 11 4.5 55
+wait 0.35
+shot figw8
+spot -81.061 0.446 74.928 2.1 1.0 42
+wait 0.35
+shot fig9
+spot -81.061 0.446 74.928 11 4.5 55
+wait 0.35
+shot figw9
+spot -43.779 3.326 120.281 13 1.5 48
+wait 0.35
+shot target3
+spot -49.149 9.818 34.415 13 1.5 48
+wait 0.35
+shot target4
+spot 21.773 11.2 87.327 12 -2 50 194
+wait .4
+shot target5
+spot 104.459 4.4 70.458 6 .6 50 236
+wait .4
+shot target6
+spot 66 10.2 53 13 1.5 48
+wait 0.35
+shot target7
+spot -55.631 11.082 -22.476 13 1.5 48
+wait 0.35
+shot target8
+spot -13.649 7.9 -111.165 13 1.5 48
+wait 0.35
+shot target9
+spot 6.972 9.184 -79.696 13 1.5 48
+wait 0.35
+shot target10
+spot 89.887 3.617 -115.05 13 1.5 48
+wait 0.35
+shot target11
+spot 26.57 12.876 -94.728 13 1.5 48
+wait 0.35
+shot target12
+spot 36 -35.258 -240 13 1.5 48
+wait 0.35
+shot target13
+spot -30 -34.735 -262 13 1.5 48
+wait 0.35
+shot target14
+spot 240 3.6 60 13 1.5 48
+wait 0.35
+shot target15
+spot 280 10.931 -24 13 1.5 48
+wait 0.35
+shot target16
+spot 75.0 3.6 129.904 13 1.5 48
+wait 0.35
+shot target17
+spot 170 3.6 8 13 1.5 48
+wait 0.35
+shot target18
+spot 14 5 9 26 7 55
+wait 0.35
+shot barn
+spot -11 3.5 -15 16 6 55
+wait 0.35
+shot well
+spot 39.1 5 -136.5 17 5 52
+wait 0.35
+shot giant
+spot 32.6 13.1 -101.7 5 2 50
+wait 0.35
+shot radio
+spot -65.5 12.5 -90.5 14 4 52
+wait 0.35
+shot lift
+spot 287 9 0 34 8 55 270
+wait .4
+shot greatgate
+spot 264 5.5 -16 12 2 52
+wait 0.35
+shot pylon
+spot 299 7.5 0 6 1.5 50
+wait 0.35
+shot juice
+spot 31 12 -65.6 24 3 52
+wait 0.35
+shot windmill
+spot -76 2 72 16 9 60
+wait 0.35
+shot secret
+spot 190 4 0 15 5 55
+wait 0.35
+shot portalback
+spot -72 3.5 5.5 7 2.5 50
+wait 0.35
+shot chute
+plan -80 0 60 30
+wait .5
+shot map_garden
+plan 0 0 80 42
+wait .5
+shot map_hub
+plan -27 76 80 50
+wait .5
+shot map_meadow
+plan 66 50 80 57
+wait .5
+shot map_maze
+plan 66 53 60 27
+wait .5
+shot map_mazein
+plan -50 -72 80 52
+wait .5
+shot map_terraces
+plan 0 -240 -22 46
+wait .5
+shot map_cave
+plan 240 0 80 64
+wait .5
+shot map_gate
+plan -76 72 60 16
+wait .5
+shot map_secret
+plan -5 -5 120 155
+wait .5
+shot map_island
+spot -23.747 4.316 19.926 5 2.2 50
+wait .35
+shot coin0
+spot -90 3.3 -19 5 2.2 50
+wait .35
+shot coin1
+spot -88 3.3 19 5 2.2 50
+wait .35
+shot coin2
+spot 11.461 2.477 64.997 5 2.2 50
+wait .35
+shot coin3
+spot -68.135 3.147 81.201 5 2.2 50
+wait .35
+shot coin4
+spot 33.457 3.1069999999999998 37.157 5 2.2 50
+wait .35
+shot coin5
+spot 79.706 3.3659999999999997 94.99 5 2.2 50
+wait .35
+shot coin6
+spot -65.338 7.5649999999999995 -34.741 5 2.2 50
+wait .35
+shot coin7
+spot -51.642 12.033000000000001 -97.124 5 2.2 50
+wait .35
+shot coin8
+spot 102.191 3.226 -59.0 5 2.2 50
+wait .35
+shot coin9
+spot 6.272 1.312 -59.671 5 2.2 50
+wait .35
+shot coin10
+spot 0 -40.011 -204 5 2.2 50
+wait .35
+shot coin11
+spot 270 3.6999999999999997 34 5 2.2 50
+wait .35
+shot coin12
+spot -11 4.5 -15 17 6 52
+wait .35
+shot stones
+plan 52 -72 80 68
+wait .4
+shot map_bluffs
+plan 92 -2 170 147
+wait .4
+shot map_world
+new
+hud 0
+wait 1
+flag stone0
+flag stone1
+flag stone2
+flag stone3
+flag stone4
+flag stone5
+spot -11 4.5 -15 17 6 52
+wait 1
+scene portal
+wait 3.5
+shot s_portal
+wait 11
+flag pylon0
+flag pylon1
+flag pylon2
+fly 262 11 4 92 -2
+scene gate
+wait 2.5
+shot s_g0
+wait 2
+shot s_g1
+wait 6
