@@ -109,3 +109,10 @@ footer { position: relative; padding: 26px var(--edge) 34px; background: var(--d
 }
 @media (max-width: 520px) { .btn.gold { margin: 12px 0 0; } .open { flex-direction: column-reverse; align-items: center; text-align: center; gap: 0; } .open div { padding-bottom: 26px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .beet:hover img, .beet.in { animation: none; } .btn, .pages img { transition: none; } }
+
+.info-page main { max-width: 46rem; margin: 0 auto; padding: clamp(24px, 6vw, 64px) 22px; }
+.info-page .info-logo { width: min(220px, 65%); margin-bottom: 2rem; }
+.info-page h1 { margin: 0 0 1rem; color: var(--gold); font: 400 clamp(2.4rem, 7vw, 3.8rem)/1.05 Lilita, system-ui, sans-serif; }
+.info-page h2 { font-size: 1.65rem; margin: 1.8rem 0 .6rem; }
+.info-page p + p, .info-page nav { margin-top: 1.2rem; }
+.info-page a { color: var(--gold); }
