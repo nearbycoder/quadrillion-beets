@@ -1,0 +1,142 @@
+{
+  "APP_IPHONE_67": [
+    {
+      "file": "screenshots/iphone-18-pro-max/01-iphone-18-pro-max-harvest.jpg",
+      "width": 2868,
+      "height": 1320
+    },
+    {
+      "file": "screenshots/iphone-18-pro-max/02-iphone-18-pro-max-meadow.jpg",
+      "width": 2868,
+      "height": 1320
+    },
+    {
+      "file": "screenshots/iphone-18-pro-max/03-iphone-18-pro-max-robot.jpg",
+      "width": 2868,
+      "height": 1320
+    },
+    {
+      "file": "screenshots/iphone-18-pro-max/04-iphone-18-pro-max-tools.jpg",
+      "width": 2868,
+      "height": 1320
+    },
+    {
+      "file": "screenshots/iphone-18-pro-max/05-iphone-18-pro-max-handheld.jpg",
+      "width": 1320,
+      "height": 2868
+    }
+  ],
+  "APP_IPAD_PRO_3GEN_11": [
+    {
+      "file": "screenshots/ipad-pro-11/01-ipad-pro-11-harvest.jpg",
+      "width": 2420,
+      "height": 1668
+    },
+    {
+      "file": "screenshots/ipad-pro-11/02-ipad-pro-11-meadow.jpg",
+      "width": 2420,
+      "height": 1668
+    },
+    {
+      "file": "screenshots/ipad-pro-11/03-ipad-pro-11-robot.jpg",
+      "width": 2420,
+      "height": 1668
+    },
+    {
+      "file": "screenshots/ipad-pro-11/04-ipad-pro-11-tools.jpg",
+      "width": 2420,
+      "height": 1668
+    },
+    {
+      "file": "screenshots/ipad-pro-11/05-ipad-pro-11-handheld.jpg",
+      "width": 1668,
+      "height": 2420
+    }
+  ],
+  "APP_IPAD_PRO_3GEN_129": [
+    {
+      "file": "screenshots/ipad-pro-13/01-ipad-pro-13-harvest.jpg",
+      "width": 2752,
+      "height": 2064
+    },
+    {
+      "file": "screenshots/ipad-pro-13/02-ipad-pro-13-meadow.jpg",
+      "width": 2752,
+      "height": 2064
+    },
+    {
+      "file": "screenshots/ipad-pro-13/03-ipad-pro-13-robot.jpg",
+      "width": 2752,
+      "height": 2064
+    },
+    {
+      "file": "screenshots/ipad-pro-13/04-ipad-pro-13-tools.jpg",
+      "width": 2752,
+      "height": 2064
+    },
+    {
+      "file": "screenshots/ipad-pro-13/05-ipad-pro-13-handheld.jpg",
+      "width": 2064,
+      "height": 2752
+    }
+  ],
+  "APP_IPHONE_DUO": [
+    {
+      "file": "screenshots/duo-outer/01-duo-outer-harvest.jpg",
+      "width": 2034,
+      "height": 1398
+    },
+    {
+      "file": "screenshots/duo-outer/02-duo-outer-meadow.jpg",
+      "width": 2034,
+      "height": 1398
+    },
+    {
+      "file": "screenshots/duo-outer/03-duo-outer-robot.jpg",
+      "width": 2034,
+      "height": 1398
+    },
+    {
+      "file": "screenshots/duo-outer/04-duo-outer-tools.jpg",
+      "width": 2034,
+      "height": 1398
+    },
+    {
+      "file": "screenshots/duo-outer/05-duo-outer-handheld.jpg",
+      "width": 1398,
+      "height": 2034
+    },
+    {
+      "file": "screenshots/duo-inner/06-duo-inner-title.jpg",
+      "width": 2853,
+      "height": 2007
+    }
+  ],
+  "APP_IPHONE_61": [
+    {
+      "file": "screenshots/iphone-18-pro/01-iphone-18-pro-harvest.jpg",
+      "width": 2622,
+      "height": 1206
+    },
+    {
+      "file": "screenshots/iphone-18-pro/02-iphone-18-pro-meadow.jpg",
+      "width": 2622,
+      "height": 1206
+    },
+    {
+      "file": "screenshots/iphone-18-pro/03-iphone-18-pro-robot.jpg",
+      "width": 2622,
+      "height": 1206
+    },
+    {
+      "file": "screenshots/iphone-18-pro/04-iphone-18-pro-tools.jpg",
+      "width": 2622,
+      "height": 1206
+    },
+    {
+      "file": "screenshots/iphone-18-pro/05-iphone-18-pro-handheld.jpg",
+      "width": 1206,
+      "height": 2622
+    }
+  ]
+}
