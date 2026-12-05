@@ -158,7 +158,11 @@ namespace Beets
                          else
                              Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
                      });
-            b.Button("Done", "btn alt", close);
+            var actions = Phone ? b.El("row pair") : b;
+            if (Phone)
+                actions.Button("Privacy policy", "btn dim",
+                    () => Application.OpenURL("https://nearbycoder.github.io/quadrillion-beets/privacy/"));
+            actions.Button("Done", "btn alt", close);
         }
     }
 }
