@@ -26,7 +26,7 @@ namespace Beets
         {
             var a = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(a, n);
-            return i >= 0 && i + 1 < a.Length ? a[i + 1] : null;
+            return i >= 0 && i + 1 < a.Length ? a[i + 1] : Environment.GetEnvironmentVariable("BEETS" + n.Replace('-', '_')); // iOS drops arguments
         }
         IEnumerator Start()
         {
@@ -204,6 +204,9 @@ namespace Beets
                 {
                 case "real":
                     Real();
+                    break;
+                case "hold": // which way up: Portrait, LandscapeLeft, LandscapeRight
+                    Screen.orientation = (ScreenOrientation)Enum.Parse(typeof(ScreenOrientation), a[1]);
                     break;
                 case "key":
                     SendKey(a[1], a[2] == "1");

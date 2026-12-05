@@ -182,7 +182,8 @@ namespace Beets
             Bot != null ? Bot.vision : !hush && (Down(Key.V) || G != null && G.buttonNorth.wasPressedThisFrame || TouchPad.Down("vision"));
         public static bool TabDown =>
             Bot == null && (Down(Key.Tab) || G != null && G.selectButton.wasPressedThisFrame || TouchPad.Down("menu"));
-        public static bool MapDown => Bot == null && (Down(Key.M) || G != null && G.dpad.up.wasPressedThisFrame);
+        public static bool MapDown =>
+            Bot == null && (Down(Key.M) || G != null && G.dpad.up.wasPressedThisFrame || TouchPad.Down("map"));
         /// <summary>The right stick scrolls long pages.</summary>
         public static float Reel => Bot == null && G != null ? G.rightStick.ReadValue().y : 0;
         public static bool EscDown => Bot == null && (Down(Key.Escape) || Down(Key.P) ||

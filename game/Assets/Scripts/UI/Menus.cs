@@ -342,7 +342,7 @@ namespace Beets
                        () => Ask("New game +", "Replant everything and keep your upgrades, tools and souls. Beets sell for 25% more.",
                                  "Replant", () => Go(() => G.NewGame(true))));
             l.Item("gear", "Settings", null, OpenSettings);
-            l.Item("coffee", "Buy me a coffee", null, Coffee);
+            if (!Settings.Phone) l.Item("coffee", "Buy me a coffee", null, Coffee); // app stores want tips to go through them
             if (!Application.isMobilePlatform && !Game.Web && !Game.Console) l.Item("exit", "Quit", null, Application.Quit);
             main.Text($"v{Application.version}", "foot");
             Root.Q("flash").BringToFront();

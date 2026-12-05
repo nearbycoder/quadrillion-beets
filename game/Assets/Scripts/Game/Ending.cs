@@ -176,7 +176,7 @@ namespace Beets
                          Menus.I.Title();
                          Destroy(gameObject);
                      });
-            c.Button("Buy me a coffee", "btn gold", Menus.Coffee);
+            if (!Settings.Phone) c.Button("Buy me a coffee", "btn gold", Menus.Coffee);
         }
     }
 }

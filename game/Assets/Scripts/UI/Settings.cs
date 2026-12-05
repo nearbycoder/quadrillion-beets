@@ -15,8 +15,10 @@ namespace Beets
             Player.Fov = Get("fov", 72);
             Sfx.Master = Get("vol", .8f);
             Sfx.MusicVol = Get("music", .5f);
-            Quality((int)Get("quality", Application.isMobilePlatform ? 0 : Game.Web || Game.Console ? 1 : 2));
+            Rate((int)Get("rate", 0));
+            Quality((int)Get("quality", Phone ? Pace.Suits : Application.isMobilePlatform ? 0 : Game.Web || Game.Console ? 1 : 2));
             Size((int)Get("uisize", 1));
+            loaded = true;
         }
         public static void Store()
         {
@@ -28,18 +30,40 @@ namespace Beets
             PlayerPrefs.SetFloat("music", Sfx.MusicVol);
             PlayerPrefs.SetFloat("quality", quality);
             PlayerPrefs.SetFloat("uisize", size);
+            PlayerPrefs.SetFloat("rate", rate);
             PlayerPrefs.Save();
         }
+        /// <summary>The phone and tablet app, as opposed to a phone's browser.</summary>
+        public static bool Phone => Application.isMobilePlatform && !Game.Web;
+        static int rate;
+        static void Rate(int i)
+        {
+            rate = i;
+            if (Phone) Application.targetFrameRate = Pace.Target = i == 1 ? 120 : 60;
+        }
         static int size = 1;
+        static bool loaded;
+        /// <summary>The screen changed shape, so the interface may need to be larger or smaller.</summary>
+        public static void Fit()
+        {
+            if (loaded) Size(size);
+        }
         /// <summary>Text has to be a readable size in the hand as well as on a desk, so small screens get a larger interface.</summary>
         public static void Size(int i)
         {
             size = i;
             var d = Hud.I.GetComponent<UIDocument>().panelSettings;
-            float h = Screen.dpi > 1 ? Mathf.Min(Screen.width, Screen.height) / Screen.dpi : 9; // inches
+            var px = Deck.Size;
+            float h = Screen.dpi > 1 ? Mathf.Min(px.x, px.y) / Screen.dpi : 9; // inches
             float k = Game.Console ? 1.15f : !Application.isMobilePlatform ? 1 : h < 4.2f ? 1.62f : h < 7 ? 1.3f : 1.15f;
             k *= new[] { .85f, 1, 1.25f }[i];
-            d.referenceResolution = new Vector2Int(Mathf.RoundToInt(1920 / k), Mathf.RoundToInt(1080 / k));
+            var r = new Vector2(1920, 1080) / k;
+            // The interface covers the deck too, but has to be sized for the part the game is on.
+            float scale = Mathf.Pow(px.x / r.x, 1 - d.match) * Mathf.Pow(px.y / r.y, d.match);
+            if (Deck.Upright) r = new Vector2(Screen.width, Screen.height) / scale;
+            Hud.I.Root.EnableInClassList("narrow", Phone && (px.x - 2 * Deck.Edge) / scale < 1370);
+            Hud.I.Root.EnableInClassList("square", Phone && px.x / px.y < 1.75f);
+            d.referenceResolution = Vector2Int.RoundToInt(r);
             Hud.I.Root.EnableInClassList("compact", k > 1.4f);
         }
         public static void Quality(int q)
@@ -50,9 +74,17 @@ namespace Beets
             QualitySettings.vSyncCount = 1;
             if (QualitySettings.renderPipeline is UniversalRenderPipelineAsset a || (a = UniversalRenderPipeline.asset) != null)
             {
-                a.renderScale = new[] { .65f, .85f, 1 }[q];
+                if (Phone)
+                    Pace.Cap(a, new[] { .6f, .75f, .9f }[q]);
+                else
+                    a.renderScale = new[] { .65f, .85f, 1 }[q];
                 a.shadowDistance = new[] { 35, 60, 95 }[q];
                 a.msaaSampleCount = q == 0 ? 1 : 4;
+                if (Phone)
+                {
+                    a.shadowCascadeCount = q + 2;
+                    a.mainLightShadowmapResolution = q == 2 ? 4096 : 2048;
+                }
                 foreach (var d in a.rendererDataList)
                     if (d)
                         foreach (var f in d.rendererFeatures)
@@ -115,6 +147,8 @@ namespace Beets
             Slide("music", "Music", 0, 1, Sfx.MusicVol, Pc, v => Sfx.MusicVol = v);
             Pick("picture", "Graphics", new[] { "Low", "Medium", "High" }, quality, Quality);
             Pick("text", "Text size", new[] { "Small", "Normal", "Large" }, size, Size);
+            if (Phone && Screen.currentResolution.refreshRateRatio.value > 100)
+                Pick("speed", "Frame rate", new[] { "60", "120" }, rate, Rate);
             if (!Application.isMobilePlatform && !Game.Web && !Game.Console)
                 Pick("window", "Window", new[] { "Full screen", "Window" }, Screen.fullScreen ? 0 : 1,
                      i =>

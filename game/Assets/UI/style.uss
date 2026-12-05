@@ -320,7 +320,7 @@
 .knob { position: absolute; left: 47px; top: 47px; width: 80px; height: 80px; border-radius: 40px; background-color: rgba(255, 255, 255, 0.75); }
 .tbtn { position: absolute; width: 84px; height: 84px; border-radius: 42px; align-items: center; justify-content: center; background-color: rgba(52, 18, 34, 0.62); border-width: 3px; border-color: rgba(255, 255, 255, 0.55); }
 .tbtn .icon { width: 48px; height: 48px; }
-.tbtn.big { width: 124px; height: 124px; border-radius: 62px; background-color: rgba(186, 32, 94, 0.85); }
+.tbtn.big { width: 124px; height: 124px; border-radius: 62px; background-color: rgba(255, 240, 212, 0.94); border-color: rgb(214, 46, 110); }
 .tbtn.big .icon { width: 78px; height: 78px; }
 .tbtn.small { width: 62px; height: 62px; border-radius: 31px; }
 .tbtn.small .icon { width: 34px; height: 34px; }
@@ -364,3 +364,55 @@
 .compact .plot .shot { height: 100px; }
 .compact .btn, .compact .wide { font-size: 21px; padding: 8px 22px 13px 22px; margin-top: 6px; }
 .compact .ribbon > .h { font-size: 28px; }
+
+.compact .keys { width: 340px; }
+.compact .gate { margin-bottom: 5px; }
+.compact .gate .plate { width: 34px; height: 34px; margin-right: 9px; }
+.compact .gate .n { font-size: 18px; }
+.compact .gate .s { font-size: 14px; }
+.compact .gate.done .n { margin-top: 5px; }
+.compact .legend { display: none; }
+.compact.square .legend { display: flex; }
+.award .n { white-space: normal; }
+.compact .award .n, .narrow .award .n { font-size: 17px; }
+
+/* ---- squarer screens: tablets and an open iPhone Duo ---- */
+.narrow .tabb Label { display: none; }
+.narrow .tabb.on Label { display: flex; }
+.narrow .tabb { padding: 0 24px 12px 24px; }
+.narrow .tabb .icon { margin-right: 0; }
+.narrow .tabb.on .icon { margin-right: 8px; }
+.square #tip { top: 320px; }
+.compact.square #tip { top: 262px; }
+
+.compact.square #big .t { font-size: 48px; }
+.compact.square .award { width: 48%; }
+
+/* half folded like a book, the middle of the screen is hard to press */
+.creased.touch #tools { left: 32px; margin-left: 0; bottom: 130px; }
+.creased #t-pause { left: 43%; }
+
+/* ---- the deck below the game when a tablet or folded phone is held upright ---- */
+.deck { position: absolute; left: 0; right: 0; top: 100%; background-color: rgb(70, 14, 42); border-top-width: 5px; border-color: rgb(34, 6, 20); }
+.deck .window { position: absolute; max-height: 600px; left: 280px; right: 322px; top: 116px; bottom: 64px; overflow: hidden; border-radius: 26px; border-width: 5px; border-color: rgb(255, 238, 206); background-color: rgb(74, 160, 206); transition: opacity 0.3s; }
+.deck .window.off { opacity: 0; }
+.deck .window .sheet { position: absolute; }
+.deck.nopad .window { left: 60px; right: 60px; bottom: 44px; }
+.deck.idle #tools { display: none; }
+.deck #tools { left: 0; right: 0; top: 22px; bottom: auto; margin-left: 0; justify-content: center; }
+.deck .stick { left: 52px; top: 42%; background-color: rgba(0, 0, 0, 0.28); }
+.deck .stick.held { border-color: white; }
+.deck #t-fire { right: 44px; bottom: 34%; }
+.deck #t-jump { right: 64px; bottom: 60%; }
+.deck #t-use { right: 196px; bottom: 50%; }
+.deck #t-alt { right: 196px; bottom: 30%; }
+.deck #t-vision { right: 200px; bottom: 70%; }
+.deck #t-pause { left: 32px; top: 26px; bottom: auto; margin-left: 0; }
+.deck.tall .window { height: 560px; bottom: auto; }
+.deck.tall .stick { top: auto; bottom: 230px; }
+.deck.tall #t-fire { bottom: 250px; }
+.deck.tall #t-jump { bottom: 420px; }
+.deck.tall #t-use { bottom: 350px; }
+.deck.tall #t-alt { bottom: 190px; }
+.deck.tall #t-vision { bottom: 500px; }
+.upright #buffs { right: 32px; }

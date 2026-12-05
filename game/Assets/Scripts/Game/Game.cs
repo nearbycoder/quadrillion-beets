@@ -87,6 +87,7 @@ namespace Beets
         {
             I = this;
             Application.targetFrameRate = 120;
+            if (Settings.Phone) gameObject.AddComponent<Pace>();
 #if ENABLE_WINMD_SUPPORT && !UNITY_EDITOR
             // On an Xbox, B also means Back, and an app that does not answer Back is closed.
             UnityEngine.WSA.Application.InvokeOnUIThread(

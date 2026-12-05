@@ -43,6 +43,7 @@ namespace Beets
         void Awake()
         {
             I = this;
+            if (Application.isMobilePlatform && !Game.Web) gameObject.AddComponent<Deck>();
             Root = GetComponent<UIDocument>().rootVisualElement;
             Root.AddToClassList("root");
             Root.pickingMode = PickingMode.Ignore;
@@ -233,7 +234,7 @@ namespace Beets
                     r.last = null;
                     continue;
                 }
-                string s = In.Say(l[i].text);
+                string s = In.Say(l[i].text.Replace(" / ", "\u00a0/\u00a0"));
                 if (r.lastIcon != l[i].icon)
                 {
                     r.lastIcon = l[i].icon;
@@ -251,19 +252,20 @@ namespace Beets
             }
         }
         Rect safe;
+        float safeK;
         /// <summary>Stay clear of camera notches and rounded corners, and the edge a television can hide.</summary>
         void Safe()
         {
-            var s = Screen.safeArea;
+            var s = Deck.Safe;
             if (Game.Console) s = new Rect(s.width * .03f, s.height * .03f, s.width * .94f, s.height * .94f);
-            if (s == safe || Screen.width < 1) return;
-            safe = s;
             float k = Root.resolvedStyle.width / Screen.width;
-            if (float.IsNaN(k) || k <= 0) return;
+            if (s == safe && k == safeK || Screen.width < 1 || float.IsNaN(k) || k <= 0) return;
+            safe = s;
+            safeK = k;
             hud.style.left = s.xMin * k;
             hud.style.right = (Screen.width - s.xMax) * k;
             hud.style.top = (Screen.height - s.yMax) * k;
-            hud.style.bottom = s.yMin * k * .5f;
+            hud.style.bottom = Deck.Upright ? 0 : s.yMin * k * .5f;
         }
         /// <summary>Keep the markers over their places, or at the edge of the screen pointing the way.</summary>
         void Marks()

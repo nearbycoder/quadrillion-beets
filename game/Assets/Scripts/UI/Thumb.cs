@@ -36,9 +36,12 @@ namespace Beets
             var cam = Game.I.Player.cam;
             var rt = RenderTexture.GetTemporary(480, 270, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             var was = cam.targetTexture;
+            var part = cam.rect;
+            cam.rect = new Rect(0, 0, 1, 1);
             cam.targetTexture = rt;
             cam.Render();
             cam.targetTexture = was;
+            cam.rect = part;
             var t = new Texture2D(480, 270, TextureFormat.RGB24, false);
             var old = RenderTexture.active;
             RenderTexture.active = rt;

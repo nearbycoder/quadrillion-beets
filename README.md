@@ -25,6 +25,12 @@ The game shows the right buttons for a keyboard, an Xbox controller or a touch s
 
 If you get stuck somewhere, the pause menu has an **I'm stuck** button.
 
+### iPhone and iPad
+
+On an iPhone or iPad you play with the touch buttons, or with a controller connected to it. Hold it sideways to play full screen. Hold it upright and the game fills the top part, with a live map, the stick and the buttons below it. This works on every iPhone and iPad, and on both screens of an iPhone Duo, with the buttons kept clear of the front camera.
+
+Phones with 120 Hz screens get a frame rate choice in the settings. When the phone can't keep up, for example once it gets warm, the game draws fewer pixels until it can, then more again.
+
 ## Change the game
 
 You need [Unity 6000.3.29f1](https://unity.com/releases/editor/archive). Open the `game` folder in Unity Hub, open `Assets/Scenes/Farm.unity` and press Play. The **Beets** menu builds each version.
@@ -36,6 +42,8 @@ blender -b -P blender/props.py     # make the models again
 ```
 
 Then choose **Beets > 1** and **Beets > 2** in Unity. This makes the farm scene again, so edits made to the scene by hand are lost.
+
+To build for iPhone and iPad you need a Mac with Xcode and Unity's iOS module. Choose **Beets > 3. Build > iPhone and iPad (Xcode project)**, open `build/iOS/Unity-iPhone.xcodeproj`, choose your team under **Signing & Capabilities** and press Run with your phone connected.
 
 | Where | What |
 | --- | --- |
