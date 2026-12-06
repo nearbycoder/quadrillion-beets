@@ -319,7 +319,7 @@ namespace Beets
             main.El("fill shade");
             var l = main.El("left");
             l.El("logo").style.backgroundImage = Ui.Tex("logo");
-            var s = G.HasSave ? G.Peek() : null;
+            var s = G.Peek();
             if (s != null)
                 l.Item("play", "Continue", $"Farm {Game.Slot + 1}   {Summary(s)}", () => Go(G.Continue)).AddToClassList("first");
             l.Item("sprout", "New game", null,

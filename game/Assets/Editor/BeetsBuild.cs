@@ -61,18 +61,9 @@ namespace Beets.EditorTools
         [MenuItem("Beets/3. Build/Linux")]
         public static void Linux() => Player(BuildTarget.StandaloneLinux64, "Linux/QuadrillionBeets.x86_64");
         [MenuItem("Beets/3. Build/iPhone and iPad (Xcode project)")]
-        public static void IOS()
-        {
-            Phone.Settings();
-            Player(BuildTarget.iOS, "iOS");
-        }
-        public static void Simulator()
-        {
-            Phone.Settings();
-            PlayerSettings.iOS.sdkVersion = iOSSdkVersion.SimulatorSDK;
-            PlayerSettings.iOS.simulatorSdkArchitecture = AppleMobileArchitectureSimulator.ARM64;
-            Player(BuildTarget.iOS, "iOS");
-        }
+        public static void IOS() => BuildPhone(false);
+        public static void Simulator() => BuildPhone(true);
+        static void BuildPhone(bool simulator) => Phone.Build(simulator, () => Player(BuildTarget.iOS, "iOS"));
         [MenuItem("Beets/3. Build/Web")]
         public static void Web()
         {

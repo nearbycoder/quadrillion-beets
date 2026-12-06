@@ -15,9 +15,9 @@ namespace Beets
             Player.Fov = Get("fov", 72);
             Sfx.Master = Get("vol", .8f);
             Sfx.MusicVol = Get("music", .5f);
-            Rate((int)Get("rate", 0));
-            Quality((int)Get("quality", Phone ? Pace.Suits : Application.isMobilePlatform ? 0 : Game.Web || Game.Console ? 1 : 2));
-            Size((int)Get("uisize", 1));
+            Rate(Mathf.Clamp((int)Get("rate", 0), 0, 1));
+            Quality(Mathf.Clamp((int)Get("quality", Phone ? Pace.Suits : Application.isMobilePlatform ? 0 : Game.Web || Game.Console ? 1 : 2), 0, 2));
+            Size(Mathf.Clamp((int)Get("uisize", 1), 0, 2));
             loaded = true;
         }
         public static void Store()
@@ -54,6 +54,7 @@ namespace Beets
             size = i;
             var d = Hud.I.GetComponent<UIDocument>().panelSettings;
             var px = Deck.Size;
+            if (px.x < 1 || px.y < 1) return;
             float h = Screen.dpi > 1 ? Mathf.Min(px.x, px.y) / Screen.dpi : 9; // inches
             float k = Game.Console ? 1.15f : !Application.isMobilePlatform ? 1 : h < 4.2f ? 1.62f : h < 7 ? 1.3f : 1.15f;
             k *= new[] { .85f, 1, 1.25f }[i];
@@ -79,11 +80,11 @@ namespace Beets
                 else
                     a.renderScale = new[] { .65f, .85f, 1 }[q];
                 a.shadowDistance = new[] { 35, 60, 95 }[q];
-                a.msaaSampleCount = q == 0 ? 1 : 4;
+                if (Application.platform != RuntimePlatform.IPhonePlayer) a.msaaSampleCount = q == 0 ? 1 : 4;
                 if (Phone)
                 {
                     a.shadowCascadeCount = q + 2;
-                    a.mainLightShadowmapResolution = q == 2 ? 4096 : 2048;
+                    a.mainLightShadowmapResolution = q == 0 ? 1024 : q == 1 ? 2048 : 4096;
                 }
                 foreach (var d in a.rendererDataList)
                     if (d)

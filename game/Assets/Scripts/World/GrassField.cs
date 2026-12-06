@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -45,16 +46,30 @@ namespace Beets
             cy = new float[gw * gh];
             for (int i = 0; i < cy.Length; i++) cy[i] = w.Height(w.X0 + (i % gw + .5f) * C, w.Z0 + (i / gw + .5f) * C);
             data = new Data[layers.Length];
+            StartCoroutine(BuildLayers(w));
+        }
+
+        IEnumerator BuildLayers(WorldData w)
+        {
+            bool incremental = Settings.Phone;
+            if (incremental) yield return null;
+            const double budget = .004; // leave the main thread available for the first frames and for touch input
+            double deadline = Time.realtimeSinceStartupAsDouble + budget;
             for (int l = 0; l < layers.Length; l++)
             {
                 var L = layers[l];
                 var rng = new System.Random(50 + l);
                 var list = new List<Gpu>();
-                var d = data[l] = new Data { start = new int[gw * gh], count = new int[gw * gh] };
+                var d = new Data { start = new int[gw * gh], count = new int[gw * gh] };
+                int n = (int)(L.perM2 * C * C * (PlantTex.Needed ? .6f : 1) + .5f);
                 for (int c = 0; c < gw * gh; c++)
                 {
+                    if (incremental && (c & 7) == 0 && Time.realtimeSinceStartupAsDouble >= deadline)
+                    {
+                        yield return null;
+                        deadline = Time.realtimeSinceStartupAsDouble + budget;
+                    }
                     d.start[c] = list.Count;
-                    int n = (int)(L.perM2 * C * C * (PlantTex.Needed ? .6f : 1) + .5f);
                     for (int k = 0; k < n; k++)
                     {
                         float x = w.X0 + (c % gw + (float)rng.NextDouble()) * C,
@@ -72,6 +87,7 @@ namespace Beets
                     }
                     d.count[c] = list.Count - d.start[c];
                 }
+                data[l] = d;
                 int N = Mathf.Max(1, list.Count);
                 if (PlantTex.Needed)
                 {
@@ -93,8 +109,10 @@ namespace Beets
             if (data != null)
                 foreach (var d in data)
                 {
+                    if (d == null) continue;
                     d.buf?.Dispose();
                     d.vis?.Dispose();
+                    if (d.tex) Destroy(d.tex);
                 }
         }
 
@@ -108,6 +126,7 @@ namespace Beets
             {
                 var L = layers[l];
                 var d = data[l];
+                if (d == null) continue;
                 float R = L.dist * Mathf.Lerp(.5f, 1f, Quality);
                 int n = 0, run = 0, from = 0, len = 0;
                 int x0 = Mathf.Max(0, (int)((cp.x - R - W.X0) / C)), x1 = Mathf.Min(gw - 1, (int)((cp.x + R - W.X0) / C)),

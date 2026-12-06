@@ -39,6 +39,7 @@ namespace Beets
         }
         void Update()
         {
+            if (Screen.width < 1 || Screen.height < 1) return;
             root = Hud.I.Root;
             if (w != Screen.width || h != Screen.height || yMax != Screen.safeArea.yMax) Fit();
             if ((lookT -= Time.unscaledDeltaTime) < 0) Look();

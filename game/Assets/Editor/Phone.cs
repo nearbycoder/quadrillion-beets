@@ -2,6 +2,8 @@ using System;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 #if UNITY_IOS
 using System.IO;
 using UnityEditor.Callbacks;
@@ -13,22 +15,45 @@ namespace Beets.EditorTools
     /// <summary>What an iPhone and an iPad need to know about the game.</summary>
     public static class Phone
     {
-        public static void Settings()
+        public static void Build(bool simulator, Action export)
+        {
+            Settings();
+            PlayerSettings.iOS.sdkVersion = simulator ? iOSSdkVersion.SimulatorSDK : iOSSdkVersion.DeviceSDK;
+            if (simulator) PlayerSettings.iOS.simulatorSdkArchitecture = AppleMobileArchitectureSimulator.ARM64;
+            var mobile = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/Mobile_RPAsset.asset");
+            int mobileLevel = Array.IndexOf(QualitySettings.names, "Mobile");
+            if (!mobile || mobileLevel < 0) throw new InvalidOperationException("Missing the mobile render pipeline or quality level.");
+            int previousLevel = QualitySettings.GetQualityLevel();
+            QualitySettings.SetQualityLevel(mobileLevel, false);
+            var previousQualityPipeline = QualitySettings.renderPipeline;
+            var previousDefault = GraphicsSettings.defaultRenderPipeline;
+            int previousAA = QualitySettings.antiAliasing;
+            try
+            {
+                // The iOS surface is created before game settings are loaded. Match its sample count from the first frame.
+                GraphicsSettings.defaultRenderPipeline = QualitySettings.renderPipeline = mobile;
+                QualitySettings.antiAliasing = mobile.msaaSampleCount == 1 ? 0 : mobile.msaaSampleCount;
+                export();
+            }
+            finally
+            {
+                GraphicsSettings.defaultRenderPipeline = previousDefault;
+                QualitySettings.renderPipeline = previousQualityPipeline;
+                QualitySettings.antiAliasing = previousAA;
+                QualitySettings.SetQualityLevel(previousLevel, false);
+            }
+        }
+
+        static void Settings()
         {
             PlayerSettings.enableFrameTimingStats = true; // Pace watches these
             PlayerSettings.accelerometerFrequency = 0;
-            PlayerSettings.iOS.buildNumber = Environment.GetEnvironmentVariable("BEETS_BUILD") ?? "1";
+            string build = Environment.GetEnvironmentVariable("BEETS_BUILD");
+            if (!string.IsNullOrEmpty(build)) PlayerSettings.iOS.buildNumber = build;
             PlayerSettings.iOS.requiresFullScreen = false;
             PlayerSettings.iOS.hideHomeButton = false;
             PlayerSettings.iOS.deferSystemGesturesMode = UnityEngine.iOS.SystemGestureDeferMode.All; // thumbs are near the edges
             PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToPortraitUpsideDown = true;
-            int level = QualitySettings.GetQualityLevel();
-            for (int i = 0; i < QualitySettings.names.Length; i++)
-            {
-                QualitySettings.SetQualityLevel(i, false);
-                QualitySettings.antiAliasing = 4; // the same as the pipeline, or the first frame fails
-            }
-            QualitySettings.SetQualityLevel(level, false);
             var logo = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Icons/logo.png");
             PlayerSettings.iOS.SetiPhoneLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
             PlayerSettings.iOS.SetiPadLaunchScreenType(iOSLaunchScreenType.ImageAndBackgroundRelative);
@@ -63,7 +88,7 @@ namespace Beets.EditorTools
                 var a = p.CreateArray(key);
                 foreach (string w in ways) a.AddString("UIInterfaceOrientation" + w);
             }
-            Turns("UISupportedInterfaceOrientations", "LandscapeRight", "LandscapeLeft");
+            Turns("UISupportedInterfaceOrientations", "LandscapeRight", "LandscapeLeft", "Portrait", "PortraitUpsideDown");
             Turns("UISupportedInterfaceOrientations~ipad", "LandscapeRight", "LandscapeLeft", "Portrait", "PortraitUpsideDown");
             doc.WriteToFile(file);
         }

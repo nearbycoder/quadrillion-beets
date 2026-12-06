@@ -8,6 +8,7 @@ namespace Beets
     public class Thumb : MonoBehaviour
     {
         static bool want;
+        bool suspended;
         static float last = -99;
         static string At(int slot) => Path.ChangeExtension(Game.PathOf(slot), "jpg");
         public static void Take()
@@ -27,36 +28,44 @@ namespace Beets
                 return null;
             }
         }
+        void OnApplicationPause(bool paused) => suspended = paused;
+
         /// <summary>The beets and grass are only queued for drawing once everything else has updated.</summary>
         void LateUpdate()
         {
             if (!want) return;
             want = false;
+            // iOS can run one last frame while suspending. Save the farm without submitting another Metal render.
+            if (Settings.Phone && (suspended || !Application.isFocused)) return;
             last = Time.unscaledTime;
             var cam = Game.I.Player.cam;
             var rt = RenderTexture.GetTemporary(480, 270, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             var was = cam.targetTexture;
             var part = cam.rect;
-            cam.rect = new Rect(0, 0, 1, 1);
-            cam.targetTexture = rt;
-            cam.Render();
-            cam.targetTexture = was;
-            cam.rect = part;
-            var t = new Texture2D(480, 270, TextureFormat.RGB24, false);
             var old = RenderTexture.active;
-            RenderTexture.active = rt;
-            t.ReadPixels(new Rect(0, 0, 480, 270), 0, 0);
-            RenderTexture.active = old;
-            RenderTexture.ReleaseTemporary(rt);
+            Texture2D t = null;
             try
             {
+                cam.rect = new Rect(0, 0, 1, 1);
+                cam.targetTexture = rt;
+                cam.Render();
+                RenderTexture.active = rt;
+                t = new Texture2D(480, 270, TextureFormat.RGB24, false);
+                t.ReadPixels(new Rect(0, 0, 480, 270), 0, 0);
                 File.WriteAllBytes(At(Game.Slot), t.EncodeToJPG(82));
             }
             catch
             {
                 // a farm without a picture still plays
             }
-            Destroy(t);
+            finally
+            {
+                cam.targetTexture = was;
+                cam.rect = part;
+                RenderTexture.active = old;
+                RenderTexture.ReleaseTemporary(rt);
+                if (t) Destroy(t);
+            }
         }
     }
 }

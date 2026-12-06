@@ -140,11 +140,11 @@ namespace Beets
         }
 
         /// <summary>Later zones grow stubborn beets.</summary>
+        static readonly float[] zoneResistance = { 75, 90, 130, 170, 230, 260, 320, 100 };
         float Resist(int i)
         {
-            float[] z = { 75, 90, 130, 170, 230, 260, 320, 100 };
             uint h = (uint)i * 40503u;
-            return z[W.Meta.fields[Field[i]].zone] * (.75f + (h >> 4 & 255) / 255f * .5f);
+            return zoneResistance[W.Meta.fields[Field[i]].zone] * (.75f + (h >> 4 & 255) / 255f * .5f);
         }
 
         // ---- grid ---------------------------------------------------------------
@@ -566,7 +566,7 @@ namespace Beets
                 return System.Convert.ToBase64String(ms.ToArray());
             }
         }
-        public void Unpack(string s)
+        public byte[] DecodeStates(string s)
         {
             var b = new byte[N / 4 + 1];
             using (var z = new System.IO.Compression.DeflateStream(new System.IO.MemoryStream(System.Convert.FromBase64String(s)),
@@ -574,7 +574,12 @@ namespace Beets
             {
                 int o = 0, n;
                 while ((n = z.Read(b, o, b.Length - o)) > 0) o += n;
+                if (o < (N + 3) / 4) throw new System.IO.InvalidDataException("Incomplete beet data.");
             }
+            return b;
+        }
+        public void Unpack(byte[] b)
+        {
             for (int i = 0; i < N; i++)
             {
                 int st = b[i >> 2] >> ((i & 3) * 2) & 3;

@@ -8,8 +8,11 @@ extern "C" bool BeetsRegion(int kind, float *out)
 {
     if (@available(iOS 27.1, *))
     {
-        UIView *v = UnityGetGLViewController().view;
+        if (![NSThread isMainThread]) return false;
+        UIView *v = UnityGetGLViewController().viewIfLoaded;
+        if (!v.window || ![v respondsToSelector:@selector(reservedRegionsOfKind:)]) return false;
         CGSize s = v.bounds.size;
+        if (s.width < 1 || s.height < 1) return false;
         CGRect best = CGRectZero;
         for (UIViewReservedRegion *r in
              [v reservedRegionsOfKind:kind ? UIViewReservedRegionKind.divisionRegionKind : UIViewReservedRegionKind.occlusionRegionKind])
@@ -19,7 +22,7 @@ extern "C" bool BeetsRegion(int kind, float *out)
             bool small = f.size.width < s.width * .3 && f.size.height < s.height * .3; // not a status bar
             if ((kind || (side && end && small)) && f.size.width * f.size.height >= best.size.width * best.size.height) best = f;
         }
-        if (s.width < 1 || CGRectIsEmpty(best)) return false;
+        if (CGRectIsEmpty(best)) return false;
         out[0] = best.origin.x / s.width;
         out[1] = best.origin.y / s.height;
         out[2] = best.size.width / s.width;
