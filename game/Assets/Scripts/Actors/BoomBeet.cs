@@ -5,13 +5,16 @@ namespace Beets
     /// <summary>A volatile beet that hops after the player and explodes, unless someone pulls its fuse.</summary>
     public class BoomBeet : Interactable
     {
+        public static int ActiveCount;
         float t, hop;
         bool done;
         MaterialPropertyBlock mpb;
         Renderer[] rs;
+        void OnEnable() => ActiveCount++;
+        void OnDisable() => ActiveCount--;
         public static void Spawn(Vector3 p)
         {
-            if (FindObjectsByType<BoomBeet>(FindObjectsSortMode.None).Length > 1) return;
+            if (ActiveCount > 1) return;
             var go = Refs.Make("BoomBeet", p);
             go.AddComponent<BoomBeet>();
             var c = go.AddComponent<SphereCollider>();

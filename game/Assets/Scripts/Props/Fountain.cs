@@ -9,6 +9,7 @@ namespace Beets
         public string buff;
         Transform water, stream;
         float wait, total = 1, level = 1, y0;
+        bool posed;
         MaterialPropertyBlock m;
         Renderer wr, sr;
         static readonly Dictionary<string, string> text =
@@ -32,6 +33,7 @@ namespace Beets
         {
             wait = 0;
             level = 1;
+            posed = false;
             Pose();
         }
         public override void Use()
@@ -52,6 +54,7 @@ namespace Beets
         /// <summary>The bowl is round inside, so the surface has to shrink as it drops or it would poke through the stone.</summary>
         void Pose()
         {
+            posed = true;
             if (!water) return;
             float r = level < .3f ? Mathf.Lerp(.30f, .47f, level / .3f) : level < .75f ? Mathf.Lerp(.47f, .55f, (level - .3f) / .45f) : Mathf.Lerp(.55f, .572f, (level - .75f) * 4);
             water.localPosition = new Vector3(water.localPosition.x, y0 - .145f * (1 - level), water.localPosition.z);
@@ -70,10 +73,14 @@ namespace Beets
         void Update()
         {
             if (G == null || G.Paused) return;
+            bool moving = wait > 0 || level < 1f || !posed;
             if (wait > 0) wait -= Time.deltaTime;
-            float want = wait > 0 ? Mathf.Clamp01(1 - wait / total) : 1;
-            level = Mathf.MoveTowards(level, want, Time.deltaTime * (want < level ? 1.1f : .6f));
-            Pose();
+            if (moving)
+            {
+                float want = wait > 0 ? Mathf.Clamp01(1 - wait / total) : 1;
+                level = Mathf.MoveTowards(level, want, Time.deltaTime * (want < level ? 1.1f : .6f));
+                Pose();
+            }
             if ((G.Player.transform.position - transform.position).sqrMagnitude < 1600 && Random.value < Time.deltaTime * 5 &&
                 stream && stream.gameObject.activeSelf)
                 Fx.Drip(transform.TransformPoint(new Vector3(0, 1.06f - .145f * (1 - level), -.165f)), Tone);

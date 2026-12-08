@@ -40,22 +40,31 @@ Shader "Beets/Terrain"
                 half3 soil = lerp(half3(0.155, 0.062, 0.028), half3(0.30, 0.135, 0.06), saturate(g.g * 1.3 - 0.25 + (g2.g - 0.5)));
                 half3 path = lerp(half3(0.30, 0.20, 0.12), half3(0.60, 0.47, 0.33), saturate((g.b - 0.36) * 3.2));
                 half3 sand = half3(0.83, 0.62, 0.29) * (0.6 + g.a * 0.8);
-                // cliffs get their rock from the side, or it would smear down the slope
-                half2 sw = pow(abs(n.xz), 3); sw /= (sw.x + sw.y + 1e-3);
-                half rt = SAMPLE_TEXTURE2D(_Rock, sampler_Rock, i.w.zy * 0.17).r * sw.x + SAMPLE_TEXTURE2D(_Rock, sampler_Rock, i.w.xy * 0.17).r * sw.y;
-                half rl = SAMPLE_TEXTURE2D(_Rock, sampler_Rock, i.w.zy * 0.045 + 0.4).r * sw.x + SAMPLE_TEXTURE2D(_Rock, sampler_Rock, i.w.xy * 0.045 + 0.4).r * sw.y;
-                half strata = 0.5 + 0.5 * sin(i.w.y * 5.2 + rl * 9 + nz.g * 6);
-                half3 rock = lerp(half3(0.135, 0.14, 0.165), half3(0.50, 0.49, 0.50), saturate(rt * 0.95 + (rl - 0.5) * 0.9 + (strata - 0.5) * 0.16));
-                half3 alb = grass;
-                alb = lerp(alb, sand, smoothstep(0.35, 0.6, s.b + e));
-                alb = lerp(alb, path, smoothstep(0.32, 0.62, s.g + e));
-                alb = lerp(alb, soil, smoothstep(0.28, 0.58, s.r + e));
-                alb = lerp(alb, rock, smoothstep(0.80, 0.70, n.y + (nf.r - 0.5) * 0.16 + (g.r - 0.5) * 0.18));
-                if (i.w.y < -15)
+                bool cave = i.w.y < -15;
+                half rockMix = cave ? smoothstep(0.86h, 0.70h, n.y + (nf.r - 0.5h) * 0.2h)
+                                    : smoothstep(0.80h, 0.70h, n.y + (nf.r - 0.5h) * 0.16h + (g.r - 0.5h) * 0.18h);
+                half3 alb;
+                if (cave)
                 {
                     half3 floorc = lerp(half3(0.16, 0.10, 0.10), half3(0.40, 0.27, 0.22), saturate(g.b * 1.4 - 0.2 + (nz.r - 0.5) * 0.6));
                     alb = lerp(floorc, soil * 1.15, smoothstep(0.28, 0.58, s.r + e));
-                    alb = lerp(alb, rock * half3(0.92, 0.80, 1.08), smoothstep(0.86, 0.70, n.y + (nf.r - 0.5) * 0.2));
+                }
+                else
+                {
+                    alb = grass;
+                    alb = lerp(alb, sand, smoothstep(0.35, 0.6, s.b + e));
+                    alb = lerp(alb, path, smoothstep(0.32, 0.62, s.g + e));
+                    alb = lerp(alb, soil, smoothstep(0.28, 0.58, s.r + e));
+                }
+                // cliffs get their rock from the side, or it would smear down the slope; skip all 4 rock taps on flat ground
+                UNITY_BRANCH if (rockMix > 0.001h)
+                {
+                    half2 sw = pow(abs(n.xz), 3); sw /= (sw.x + sw.y + 1e-3);
+                    half rt = SAMPLE_TEXTURE2D(_Rock, sampler_Rock, i.w.zy * 0.17).r * sw.x + SAMPLE_TEXTURE2D(_Rock, sampler_Rock, i.w.xy * 0.17).r * sw.y;
+                    half rl = SAMPLE_TEXTURE2D(_Rock, sampler_Rock, i.w.zy * 0.045 + 0.4).r * sw.x + SAMPLE_TEXTURE2D(_Rock, sampler_Rock, i.w.xy * 0.045 + 0.4).r * sw.y;
+                    half strata = 0.5 + 0.5 * sin(i.w.y * 5.2 + rl * 9 + nz.g * 6);
+                    half3 rock = lerp(half3(0.135, 0.14, 0.165), half3(0.50, 0.49, 0.50), saturate(rt * 0.95 + (rl - 0.5) * 0.9 + (strata - 0.5) * 0.16));
+                    alb = lerp(alb, cave ? rock * half3(0.92, 0.80, 1.08) : rock, rockMix);
                 }
                 alb *= lerp(1, 0.55, saturate((0.5 - i.w.y) * 1.2) * step(-10, i.w.y));
                 half3 c = BeetLight(i.w, i.p, n, alb, 1, 0, 0, normalize(GetWorldSpaceViewDir(i.w)));

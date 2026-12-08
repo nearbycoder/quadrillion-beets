@@ -14,31 +14,72 @@ namespace Beets
     {
         public static Menus I;
         VisualElement main, menu, pause, settings, confirm, farms;
+        VisualElement flashEl, fadeEl, warmFontEl;
+        DepthOfField blurDof;
+        int warmFrames;
+        bool warmDone;
         Game G;
         VisualElement Root => Hud.I.Root;
         float camT;
         public bool Open => menu != null || pause != null || settings != null || confirm != null || farms != null;
         void Awake() => I = this;
-        void OnDestroy() => In.Unplugged -= Unplugged;
+        void OnDestroy()
+        {
+            In.Unplugged -= Unplugged;
+            RenderPipelineManager.endCameraRendering -= OnWarmCamera;
+        }
         void Start()
         {
             G = Game.I;
+            Ui.Warm();
             map = Resources.Load<Texture2D>("World/map");
+            flashEl = Root.Q("flash");
+            fadeEl = Root.Q("fade");
             blur = new GameObject("Menu blur").AddComponent<Volume>();
             blur.isGlobal = true;
             blur.priority = 50;
             blur.weight = 0;
-            var d = blur.profile.Add<DepthOfField>(true);
-            d.mode.value = DepthOfFieldMode.Gaussian;
-            d.gaussianStart.value = 0;
-            d.gaussianEnd.value = .1f;
-            d.gaussianMaxRadius.value = 1.5f;
-            d.highQualitySampling.value = true;
+            blurDof = blur.profile.Add<DepthOfField>(true);
+            blurDof.mode.value = DepthOfFieldMode.Gaussian;
+            blurDof.gaussianStart.value = 0;
+            blurDof.gaussianEnd.value = .1f;
+            blurDof.gaussianMaxRadius.value = 1f;
+            blurDof.highQualitySampling.value = false;
             ring = Root.El("ring padonly");
             ring.style.opacity = 0;
             Settings.Load();
+            WarmStartup();
             Title();
             In.Unplugged += Unplugged;
+        }
+        /// <summary>Compiles the menu DoF pipeline and populates dynamic SDF font atlases during startup instead of hitching on first menu open.</summary>
+        void WarmStartup()
+        {
+            warmFrames = 2;
+            if (Settings.MenuBlur)
+            {
+                blurDof.gaussianMaxRadius.value = .5f;
+                blur.weight = 1;
+            }
+            const string glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:/-+%!?'\"()\u00d7";
+            warmFontEl = Root.El();
+            warmFontEl.style.position = Position.Absolute;
+            warmFontEl.style.width = 2;
+            warmFontEl.style.height = 2;
+            warmFontEl.style.overflow = Overflow.Hidden;
+            warmFontEl.style.opacity = .002f;
+            warmFontEl.Text(glyphs).style.fontSize = 14;
+            warmFontEl.Text(glyphs, "h").style.fontSize = 14;
+            RenderPipelineManager.endCameraRendering += OnWarmCamera;
+        }
+        void OnWarmCamera(ScriptableRenderContext _, Camera cam)
+        {
+            if (warmFrames <= 0 || cam != Camera.main) return;
+            if (--warmFrames == 0)
+            {
+                RenderPipelineManager.endCameraRendering -= OnWarmCamera;
+                warmDone = true;
+            }
         }
 
         void Cursor(bool free)
@@ -106,8 +147,8 @@ namespace Beets
             if (top == null) return;
             ring.BringToFront();
             hints.BringToFront();
-            Root.Q("flash").BringToFront();
-            Root.Q("fade").BringToFront();
+            flashEl?.BringToFront();
+            fadeEl?.BringToFront();
             void H(string k, string t)
             {
                 hints.Text(In.Pad(k), "pic");
@@ -223,7 +264,9 @@ namespace Beets
         {
             bool on = at != null && at.panel != null && !at.ClassListContains("item") && Usable(at);
             float dt = Time.unscaledDeltaTime;
-            ring.style.opacity = Mathf.MoveTowards(ring.style.opacity.value, on ? 1 : 0, dt * 9);
+            float target = on ? 1 : 0;
+            if (ring.style.opacity.value != target)
+                ring.style.opacity = Mathf.MoveTowards(ring.style.opacity.value, target, dt * 9);
             if (!on) return;
             var r = Root.WorldToLocal(at.worldBound);
             float k = ringAt.width < 1 || ring.style.opacity.value < .2f ? 1 : 1 - Mathf.Exp(-dt * 26);
@@ -250,13 +293,30 @@ namespace Beets
             else if (pause != null)
                 Resume();
         }
+        bool wasOpen;
         void Update()
         {
+            if (warmDone)
+            {
+                warmDone = false;
+                blurDof.gaussianMaxRadius.value = 1f;
+                if (!Open) blur.weight = 0;
+                warmFontEl?.RemoveFromHierarchy();
+                warmFontEl = null;
+            }
             Navigate();
             bool open = Open;
-            blur.weight = Mathf.MoveTowards(blur.weight, open ? 1 : 0, Time.unscaledDeltaTime * 6);
-            Hud.I.Root.Q("hud").EnableInClassList("under", open);
-            main?.EnableInClassList("under", open);
+            if (warmFrames == 0)
+            {
+                float wantBlur = open && Settings.MenuBlur ? 1 : 0;
+                if (blur.weight != wantBlur) blur.weight = Mathf.MoveTowards(blur.weight, wantBlur, Time.unscaledDeltaTime * 6);
+            }
+            if (open != wasOpen)
+            {
+                wasOpen = open;
+                Hud.I.SetUnderMenu(open);
+                main?.EnableInClassList("under", open);
+            }
             if (G.InMenu)
             {
                 MenuCam();
@@ -309,7 +369,7 @@ namespace Beets
             G.Paused = false;
             Time.timeScale = 1;
             Close(ref pause);
-            Close(ref menu);
+            HideBook();
             Hud.I.ShowHud(false);
             Cursor(true);
             Close(ref main);
@@ -345,8 +405,8 @@ namespace Beets
             l.Item("coffee", "Buy me a coffee", null, Coffee);
             if (!Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer) l.Item("exit", "Quit", null, Application.Quit);
             main.Text($"v{Application.version}", "foot");
-            Root.Q("flash").BringToFront();
-            Root.Q("fade").BringToFront();
+            flashEl?.BringToFront();
+            fadeEl?.BringToFront();
         }
         public static void Coffee() => Application.OpenURL("https://buymeacoffee.com/nearbycoder");
         /// <summary>Pick one of the three farms, or clear one to start again.</summary>
@@ -400,6 +460,7 @@ namespace Beets
             Close(ref confirm);
             Cursor(false);
             a();
+            PrewarmBook();
             Hud.I.ShowHud(true);
             Hud.I.FadeTo(1);
             Root.schedule.Execute(() => Hud.I.FadeTo(0)).StartingIn(150);
@@ -465,7 +526,7 @@ namespace Beets
                    () =>
                    {
                        G.Paused = false;
-                       G.Save();
+                       G.Save(true);
                        Title();
                    });
 

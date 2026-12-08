@@ -38,7 +38,9 @@ namespace Beets
         const int C = 4; // grid cell metres
         int gw, gh;
         int[] head, next, prev, cellOf;
-        float[] cellY;
+        int[] usedCells, cellSlot;
+        int usedCount;
+        float[] cellX, cellY, cellZ;
         WorldData W;
 
         struct Gpu
@@ -51,6 +53,7 @@ namespace Beets
         GraphicsBuffer gbuf, vis;
         uint[] visIds;
         bool[] dirty;
+        bool anyDirty, cullDirty = true;
         const int BL = 256;
         const int L = 4;
         MaterialPropertyBlock[] mpb;
@@ -58,6 +61,10 @@ namespace Beets
         uint[][] lodIds;
         public int Hot = -1;
         public int Drawn { get; private set; }
+        Vector3 lastCamPos, lastCamFwd;
+        float lastCamFov = -1, lastQuality = -1, lastTall = -1;
+        Texture2D lastPage;
+        static readonly float[] zoneResist = { 75, 90, 130, 170, 230, 260, 320, 100 };
 
         public void Init(WorldData w)
         {
@@ -84,12 +91,21 @@ namespace Beets
             zoneOf = System.Array.ConvertAll(w.Meta.fields, f => f.zone);
             gw = w.W / C + 2;
             gh = w.H / C + 2;
-            head = new int[gw * gh];
-            cellY = new float[gw * gh];
-            for (int i = 0; i < head.Length; i++)
+            int cells = gw * gh;
+            head = new int[cells];
+            usedCells = new int[cells];
+            cellSlot = new int[cells];
+            cellX = new float[cells];
+            cellY = new float[cells];
+            cellZ = new float[cells];
+            for (int i = 0; i < cells; i++)
             {
                 head[i] = -1;
-                cellY[i] = w.Height(w.X0 + (i % gw + .5f) * C, w.Z0 + (i / gw + .5f) * C);
+                cellSlot[i] = -1;
+                float cx = w.X0 + (i % gw + .5f) * C, cz = w.Z0 + (i / gw + .5f) * C;
+                cellX[i] = cx;
+                cellZ[i] = cz;
+                cellY[i] = w.Height(cx, cz);
             }
             gpu = new Gpu[N];
             dirty = new bool[N / BL + 1];
@@ -113,7 +129,13 @@ namespace Beets
         public void ReplantAll()
         {
             active.Clear();
-            for (int i = 0; i < head.Length; i++) head[i] = -1;
+            for (int i = 0; i < head.Length; i++)
+            {
+                head[i] = -1;
+                cellSlot[i] = -1;
+            }
+            usedCount = 0;
+            cullDirty = true;
             System.Array.Clear(Planted, 0, Planted.Length);
             System.Array.Clear(Sold, 0, Sold.Length);
             for (int i = 0; i < N; i++)
@@ -142,9 +164,8 @@ namespace Beets
         /// <summary>Later zones grow stubborn beets.</summary>
         float Resist(int i)
         {
-            float[] z = { 75, 90, 130, 170, 230, 260, 320, 100 };
             uint h = (uint)i * 40503u;
-            return z[W.Meta.fields[Field[i]].zone] * (.75f + (h >> 4 & 255) / 255f * .5f);
+            return zoneResist[zoneOf[Field[i]]] * (.75f + (h >> 4 & 255) / 255f * .5f);
         }
 
         // ---- grid ---------------------------------------------------------------
@@ -156,10 +177,18 @@ namespace Beets
             if (cellOf[i] == c) return;
             Unlink(i);
             cellOf[i] = c;
-            next[i] = head[c];
+            int oldHead = head[c];
+            next[i] = oldHead;
             prev[i] = -1;
-            if (head[c] >= 0) prev[head[c]] = i;
+            if (oldHead >= 0)
+                prev[oldHead] = i;
+            else
+            {
+                cellSlot[c] = usedCount;
+                usedCells[usedCount++] = c;
+            }
             head[c] = i;
+            cullDirty = true;
         }
         void Unlink(int i)
         {
@@ -168,14 +197,29 @@ namespace Beets
             if (prev[i] >= 0)
                 next[prev[i]] = next[i];
             else
+            {
                 head[c] = next[i];
+                if (head[c] < 0)
+                {
+                    int slot = cellSlot[c];
+                    if (slot >= 0)
+                    {
+                        int last = usedCells[--usedCount];
+                        usedCells[slot] = last;
+                        cellSlot[last] = slot;
+                        cellSlot[c] = -1;
+                    }
+                }
+            }
             if (next[i] >= 0) prev[next[i]] = prev[i];
             cellOf[i] = -1;
+            cullDirty = true;
         }
         void Push(int i)
         {
             gpu[i] = new Gpu { p = Pos[i], s = State[i] == BeetState.Gone ? 0 : Scale[i], q = Rot[i] };
             dirty[i / BL] = true;
+            anyDirty = true;
         }
 
         public bool Shown(int i) => gpu[i].s > 0;
@@ -184,6 +228,7 @@ namespace Beets
         {
             gpu[i].s = State[i] == BeetState.Gone ? 0 : Scale[i] * k;
             dirty[i / BL] = true;
+            anyDirty = true;
         }
 
         // ---- queries ------------------------------------------------------------
@@ -448,74 +493,122 @@ namespace Beets
         Gpu[] shown;
         public void Draw(Camera cam)
         {
-            if (gbuf != null)
-                for (int b = 0; b < dirty.Length; b++)
-                    if (dirty[b])
-                    {
-                        int s = b * BL;
-                        gbuf.SetData(gpu, s, s, Mathf.Min(BL, N - s));
-                        dirty[b] = false;
-                    }
-            Vector3 cp = cam.transform.position;
-            GeometryUtility.CalculateFrustumPlanes(cam, planes);
-            System.Array.Clear(lodCount, 0, L);
-            bool cave = cp.y < -15;
-            float q = Quality;
-            float d0 = 4.6f * q, d1 = 13 * q, d2 = 38 * q, far = 190 * q;
-            for (int c = 0; c < head.Length; c++)
+            bool gpuUpdated = false;
+            if (anyDirty)
             {
-                int i = head[c];
-                if (i < 0) continue;
-                float cy = cellY[c];
-                if ((cy < -15) != cave) continue;
-                Vector3 m = new Vector3(W.X0 + (c % gw + .5f) * C, cy + .6f, W.Z0 + (c / gw + .5f) * C);
-                float d = Vector3.Distance(m, cp);
-                if (d > far) continue;
-                float rad = (d < 18 ? 9f : 4.2f) + Tall;
-                bool inside = true;
-                for (int k = 0; k < 4; k++)
-                    if (planes[k].GetDistanceToPoint(m) < -rad)
-                    {
-                        inside = false;
-                        break;
-                    }
-                if (!inside) continue;
-                if (d < d0 + 4) // the closest cells pick a mesh beet by beet
+                anyDirty = false;
+                if (gbuf != null)
                 {
-                    for (; i >= 0; i = next[i])
-                    {
-                        int k = (Pos[i] - cp).sqrMagnitude < d0 * d0 ? 0 : 1;
-                        lodIds[k][lodCount[k]++] = (uint)i;
-                    }
-                    continue;
+                    for (int b = 0; b < dirty.Length; b++)
+                        if (dirty[b])
+                        {
+                            int s = b * BL;
+                            gbuf.SetData(gpu, s, s, Mathf.Min(BL, N - s));
+                            dirty[b] = false;
+                        }
                 }
-                int l = d < d1 ? 1 : d < d2 ? 2 : 3;
-                var arr = lodIds[l];
-                int n = lodCount[l];
-                for (; i >= 0; i = next[i]) arr[n++] = (uint)i;
-                lodCount[l] = n;
+                else
+                {
+                    System.Array.Clear(dirty, 0, dirty.Length);
+                    gpuUpdated = true;
+                }
             }
-            int off = 0;
-            for (int l = 0; l < L; l++)
+            Transform ct = cam.transform;
+            Vector3 cp = ct.position, cf = ct.forward;
+            float fov = cam.fieldOfView;
+            float q = Quality;
+            bool needCull = cullDirty || gpuUpdated || (cp - lastCamPos).sqrMagnitude > .01f ||
+                            Vector3.Dot(cf, lastCamFwd) < .9998f || fov != lastCamFov || q != lastQuality || Tall != lastTall;
+            if (needCull)
             {
-                System.Array.Copy(lodIds[l], 0, visIds, off, lodCount[l]);
-                off += lodCount[l];
+                cullDirty = false;
+                lastCamPos = cp;
+                lastCamFwd = cf;
+                lastCamFov = fov;
+                lastQuality = q;
+                lastTall = Tall;
+                GeometryUtility.CalculateFrustumPlanes(cam, planes);
+                Vector3 n0 = planes[0].normal, n1 = planes[1].normal, n2 = planes[2].normal, n3 = planes[3].normal;
+                float p0d = planes[0].distance, p1d = planes[1].distance, p2d = planes[2].distance, p3d = planes[3].distance;
+                System.Array.Clear(lodCount, 0, L);
+                bool cave = cp.y < -15f;
+                float d0 = 3.5f * q, d1 = 9.5f * q, d2 = 24f * q, far = 150f * q;
+                float d0Sq = d0 * d0, d0NearSq = (d0 + 4f) * (d0 + 4f), d1Sq = d1 * d1, d2Sq = d2 * d2, farSq = far * far;
+                float cpx = cp.x, cpy = cp.y, cpz = cp.z, tall = Tall;
+                var posArr = Pos;
+                var nextArr = next;
+                var headArr = head;
+                var l0 = lodIds[0];
+                var l1 = lodIds[1];
+                int uc = usedCount;
+                for (int u = 0; u < uc; u++)
+                {
+                    int c = usedCells[u];
+                    int i = headArr[c];
+                    if (i < 0) continue;
+                    float cy = cellY[c];
+                    if ((cy < -15f) != cave) continue;
+                    float mx = cellX[c], my = cy + .6f, mz = cellZ[c];
+                    float dx = mx - cpx, dy = my - cpy, dz = mz - cpz;
+                    float distSq = dx * dx + dy * dy + dz * dz;
+                    if (distSq > farSq) continue;
+                    float rad = (distSq < 324f ? 9f : 4.2f) + tall;
+                    if (n0.x * mx + n0.y * my + n0.z * mz + p0d < -rad ||
+                        n1.x * mx + n1.y * my + n1.z * mz + p1d < -rad ||
+                        n2.x * mx + n2.y * my + n2.z * mz + p2d < -rad ||
+                        n3.x * mx + n3.y * my + n3.z * mz + p3d < -rad)
+                        continue;
+                    if (distSq < d0NearSq)
+                    {
+                        int n0c = lodCount[0], n1c = lodCount[1];
+                        for (; i >= 0; i = nextArr[i])
+                        {
+                            Vector3 bp = posArr[i];
+                            float bx = bp.x - cpx, by = bp.y - cpy, bz = bp.z - cpz;
+                            if (bx * bx + by * by + bz * bz < d0Sq)
+                                l0[n0c++] = (uint)i;
+                            else
+                                l1[n1c++] = (uint)i;
+                        }
+                        lodCount[0] = n0c;
+                        lodCount[1] = n1c;
+                        continue;
+                    }
+                    int l = distSq < d1Sq ? 1 : distSq < d2Sq ? 2 : 3;
+                    var arr = lodIds[l];
+                    int n = lodCount[l];
+                    for (; i >= 0; i = nextArr[i]) arr[n++] = (uint)i;
+                    lodCount[l] = n;
+                }
+                int total = 0;
+                for (int l = 0; l < L; l++)
+                {
+                    int cnt = lodCount[l];
+                    if (cnt > 0)
+                    {
+                        System.Array.Copy(lodIds[l], 0, visIds, total, cnt);
+                        total += cnt;
+                    }
+                }
+                Drawn = total;
+                if (total > 0)
+                {
+                    if (gbuf != null)
+                        vis.SetData(visIds, 0, 0, total);
+                    else
+                        lastPage = Upload(total);
+                }
             }
-            Drawn = off;
-            if (off == 0) return;
-            Texture2D page = null;
-            if (gbuf != null)
-                vis.SetData(visIds, 0, 0, off);
-            else
-                page = Upload(off);
-            off = 0;
+            if (Drawn == 0) return;
             Shader.SetGlobalVector("_BeetHotPos", Hot >= 0 ? new Vector4(Pos[Hot].x, Pos[Hot].y, Pos[Hot].z, 1) : Vector4.zero);
+            bool castShadows = q >= .7f;
+            int off = 0;
             for (int l = 0; l < L; l++)
             {
                 int n = lodCount[l];
                 if (n == 0) continue;
-                if (page)
-                    mpb[l].SetTexture("_PlantTex", page);
+                if (lastPage)
+                    mpb[l].SetTexture("_PlantTex", lastPage);
                 else
                 {
                     mpb[l].SetBuffer("_Plants", gbuf);
@@ -523,11 +616,12 @@ namespace Beets
                 }
                 mpb[l].SetInteger("_Offset", off);
                 var rp = new RenderParams(material) { matProps = mpb[l], worldBounds = new Bounds(cp, Vector3.one * 900),
-                                                      shadowCastingMode = l == 1 || l == 2 ? UnityEngine.Rendering.ShadowCastingMode.On
-                                                                                           : UnityEngine.Rendering.ShadowCastingMode.Off,
+                                                      shadowCastingMode = castShadows && l == 1
+                                                                              ? UnityEngine.Rendering.ShadowCastingMode.On
+                                                                              : UnityEngine.Rendering.ShadowCastingMode.Off,
                                                       receiveShadows = true, camera = cam };
                 Graphics.RenderMeshPrimitives(rp, l == 0 ? lod0 : l == 1 ? lod1 : l == 2 ? lod2 : lod3, 0, n);
-                if (l == 0) // the finest mesh borrows its neighbour's shadow
+                if (castShadows && l == 0) // the finest mesh borrows its neighbour's shadow
                 {
                     rp.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
                     Graphics.RenderMeshPrimitives(rp, lod1, 0, n);
@@ -551,7 +645,7 @@ namespace Beets
         }
 
         // ---- save -------------------------------------------------------------------------
-        public string Pack()
+        public byte[] PackRaw()
         {
             var b = new byte[N / 4 + 1];
             for (int i = 0; i < N; i++)
@@ -559,6 +653,10 @@ namespace Beets
                                      : State[i] == BeetState.Planted           ? 0
                                                                                : 1)
                                     << ((i & 3) * 2));
+            return b;
+        }
+        public static string CompressRaw(byte[] b)
+        {
             using (var ms = new System.IO.MemoryStream())
             {
                 using (var z = new System.IO.Compression.DeflateStream(ms, System.IO.Compression.CompressionLevel.Fastest))
@@ -566,6 +664,7 @@ namespace Beets
                 return System.Convert.ToBase64String(ms.ToArray());
             }
         }
+        public string Pack() => CompressRaw(PackRaw());
         public void Unpack(string s)
         {
             var b = new byte[N / 4 + 1];

@@ -12,7 +12,7 @@ namespace Beets
         public int id;
         Renderer glow;
         MaterialPropertyBlock mpb;
-        float lit;
+        float lit, lastLit = -1f;
         static readonly Color violet = new Color(.72f, .5f, 1);
         void Awake()
         {
@@ -25,7 +25,11 @@ namespace Beets
         public override string Prompt =>
             Lit ? (G.Mandrakes > 0 ? "[E] Offer a spare Mandrake for its soul" : null)
                 : $"{(G.Mandrakes > 0 ? "[E] Offer a Mandrake" : "The stone is hungry for Mandrakes")}   {Fed} / {hunger[id]}";
-        public override void Refresh() => lit = Lit ? 1 : 0;
+        public override void Refresh()
+        {
+            lit = Lit ? 1 : 0;
+            lastLit = -1f;
+        }
         public override void Use()
         {
             if (G.Mandrakes < 1)
@@ -117,8 +121,12 @@ namespace Beets
         void Update()
         {
             if (G == null || !glow) return;
-            lit = Mathf.MoveTowards(lit, Lit ? 1 : Fed / (float)hunger[id] * .35f, Time.deltaTime);
+            float target = Lit ? 1 : Fed / (float)hunger[id] * .35f;
+            if (lit <= 0f && target <= 0f && lastLit == 0f) return;
+            lit = Mathf.MoveTowards(lit, target, Time.deltaTime);
             float k = lit * (1 + .18f * Mathf.Sin(Time.time * 2 + id));
+            if (Mathf.Abs(k - lastLit) < .002f) return;
+            lastLit = k;
             mpb.SetColor("_Tint", Color.Lerp(new Color(.16f, .14f, .2f), Color.white, k));
             mpb.SetFloat("_Emit", k * 1.8f);
             glow.SetPropertyBlock(mpb);

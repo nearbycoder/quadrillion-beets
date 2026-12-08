@@ -7,6 +7,33 @@ namespace Beets
     public static class Settings
     {
         static int quality = 2;
+        public static int QualityLevel => quality;
+        public static bool MenuBlur => quality > 0;
+        static readonly float[] grassQ = { .25f, .60f, 1f },
+                                beetQ = { .60f, .80f, 1f },
+                                scaleQ = { .70f, .85f, 1f },
+                                shadowDistQ = { 35f, 55f, 80f };
+        static readonly int[] cascadeQ = { 1, 2, 3 }, shadowResQ = { 1024, 2048, 2048 };
+        static bool? mobileGpu;
+        /// <summary>Detects mobile GPUs even when running the Windows/Linux build through a compatibility layer like DroidDeck.</summary>
+        public static bool IsMobileGpu
+        {
+            get {
+                if (mobileGpu.HasValue) return mobileGpu.Value;
+                if (Application.isMobilePlatform) return (mobileGpu = true).Value;
+                string g = (SystemInfo.graphicsDeviceName ?? "") + " " + (SystemInfo.graphicsDeviceVendor ?? "");
+                mobileGpu = g.IndexOf("Adreno", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            g.IndexOf("Turnip", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            g.IndexOf("Mali", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            g.IndexOf("Immortalis", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            g.IndexOf("Xclipse", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            g.IndexOf("PowerVR", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            g.IndexOf("Freedreno", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            g.IndexOf("Panfrost", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            g.IndexOf("VirGL", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                return mobileGpu.Value;
+            }
+        }
         static float Get(string k, float d) => PlayerPrefs.GetFloat(k, d);
         public static void Load()
         {
@@ -15,8 +42,9 @@ namespace Beets
             Player.Fov = Get("fov", 72);
             Sfx.Master = Get("vol", .8f);
             Sfx.MusicVol = Get("music", .5f);
-            Quality((int)Get("quality", Application.isMobilePlatform ? 0 : Application.platform == RuntimePlatform.WebGLPlayer ? 1 : 2));
-            Size((int)Get("uisize", 1));
+            int defQ = Application.isMobilePlatform ? 0 : (Application.platform == RuntimePlatform.WebGLPlayer || IsMobileGpu) ? 1 : 2;
+            Quality(Mathf.Clamp((int)Get("quality", defQ), 0, 2));
+            Size(Mathf.Clamp((int)Get("uisize", 1), 0, 2));
         }
         public static void Store()
         {
@@ -44,20 +72,26 @@ namespace Beets
         }
         public static void Quality(int q)
         {
+            q = Mathf.Clamp(q, 0, 2);
             quality = q;
-            GrassField.Quality = new[] { .3f, .7f, 1 }[q];
-            BeetWorld.Quality = new[] { .65f, .85f, 1 }[q];
+            GrassField.Quality = grassQ[q];
+            BeetWorld.Quality = beetQ[q];
             QualitySettings.vSyncCount = 1;
             if (QualitySettings.renderPipeline is UniversalRenderPipelineAsset a || (a = UniversalRenderPipeline.asset) != null)
             {
-                a.renderScale = new[] { .65f, .85f, 1 }[q];
-                a.shadowDistance = new[] { 35, 60, 95 }[q];
-                a.msaaSampleCount = q == 0 ? 1 : 4;
+                a.renderScale = scaleQ[q];
+                a.upscalingFilter = UpscalingFilterSelection.Auto;
+                a.shadowDistance = shadowDistQ[q];
+                a.shadowCascadeCount = cascadeQ[q];
+                a.mainLightShadowmapResolution = shadowResQ[q];
+                a.msaaSampleCount = q == 0 ? 1 : (q == 1 || IsMobileGpu) ? 2 : 4;
                 foreach (var d in a.rendererDataList)
                     if (d)
                         foreach (var f in d.rendererFeatures)
-                            if (f && f.name.Contains("AmbientOcclusion")) f.SetActive(q > 0);
+                            if (f && f.name.Contains("AmbientOcclusion")) f.SetActive(q >= 2);
             }
+            if (LayerCull.I) LayerCull.I.Apply(q);
+            if (Env.I) Env.I.ApplyShadows();
         }
         public static void Build(VisualElement b, System.Action close)
         {

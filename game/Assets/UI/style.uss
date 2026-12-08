@@ -92,8 +92,8 @@
 .veil.pre { opacity: 0; }
 .veil > .panel, .veil > .book { transition: scale 0.26s ease-out-back; }
 .veil.pre > .panel, .veil.pre > .book { scale: 0.93; }
-.veil > .book { transition: scale 0.16s ease-out; }
-.veil.pre > .book { scale: 0.98; }
+.book-veil { background-color: rgba(44, 8, 28, 0.58); align-items: center; justify-content: center; transition: background-color 0.14s; }
+.book-veil.pre { background-color: rgba(44, 8, 28, 0); }
 .panel { background-image: url("Art/panel.png"); -unity-slice-left: 150; -unity-slice-right: 150; -unity-slice-top: 150; -unity-slice-bottom: 150; -unity-slice-scale: 0.5px; padding: 64px 74px; color: var(--ink); }
 .plate { width: 52px; height: 52px; background-image: url("Art/disc.png"); -unity-background-image-tint-color: rgb(214, 46, 110); align-items: center; justify-content: center; flex-shrink: 0; }
 .plate .icon { width: 56%; height: 56%; -unity-background-image-tint-color: white; }

@@ -25,15 +25,22 @@ namespace Beets
             public VisualElement row, icon, mark, pin, arrow;
             public Label text, dist;
             public string last, lastIcon;
+            public int lastDist = -1;
             public Vector3? at;
         }
         readonly GoalRow[] goals = new GoalRow[2];
         readonly Queue<(string, string)> bigs = new Queue<(string, string)>();
         readonly Queue<Ach> achs = new Queue<Ach>();
         readonly List<(VisualElement e, float t)> live = new List<(VisualElement, float)>();
-        bool dirty = true;
+        bool dirty = true, hudWanted, underMenu;
         Game G;
         VisualElement cool;
+        double lastShownCoins = -1;
+        float lastCool = -1;
+        bool lastGripShown, lastVisionShown;
+        int lastBagCount = -1, lastCapacity = -1, lastKeys = -1, lastMans = -1, lastSouls = -1, lastProps = -1, lastUpgradeCount = -1;
+        float upgradeCountT;
+        readonly Dictionary<string, (Label label, int sec)> buffLabels = new Dictionary<string, (Label, int)>();
 
         public static string Money(double c) => c >= 1e6     ? (c / 1e6).ToString("0.00") + "M"
                                                 : c >= 10000 ? (c / 1000).ToString("0.0") + "K"
@@ -89,6 +96,7 @@ namespace Beets
             tabKey = tab.Text("", "pic");
             tabHint = tab.Text("Upgrades");
             gain = hud.Text("", "h", "gain");
+            gain.style.opacity = 0;
             var b = hud.El("card", "bag");
             var br = b.El("row");
             br.Icon("beet");
@@ -97,7 +105,7 @@ namespace Beets
             toolsBox = hud.El(null, "tools");
             buffs = hud.El(null, "buffs");
             hud.El(null, "cross");
-            gripBox = hud.El("bar", "grip");
+            gripBox = hud.El("bar hide", "grip");
             gripFill = gripBox.El();
             var pb = hud.El(null, "prompt");
             promptBox = pb.El("card hide");
@@ -137,7 +145,22 @@ namespace Beets
             G = Game.I;
             G.Changed += () => dirty = true;
         }
-        public void ShowHud(bool on) => hud.Show(on);
+        public void ShowHud(bool on)
+        {
+            hudWanted = on;
+            hud.Show(hudWanted && !underMenu);
+        }
+        public void SetUnderMenu(bool under)
+        {
+            underMenu = under;
+            hud.EnableInClassList("under", under);
+            hud.Show(hudWanted && !underMenu);
+            if (!under)
+            {
+                dirty = true;
+                upgradeCountT = 0;
+            }
+        }
 
         // ---- scripted scenes ------------------------------------------------------------------
         /// <summary>Black bars above and below, and nothing else on screen.</summary>
@@ -298,8 +321,12 @@ namespace Beets
                         r.mark.style.left = (q.x * .5f + .5f) * w;
                         r.mark.style.top = (q.y * .5f + .5f) * h;
                         r.mark.style.opacity = Mathf.Clamp01((d - 5.5f) / 3);
-                        string t = Mathf.RoundToInt(d) + " m";
-                        if (r.dist.text != t) r.dist.text = t;
+                        int di = Mathf.RoundToInt(d);
+                        if (r.lastDist != di)
+                        {
+                            r.lastDist = di;
+                            r.dist.text = di + " m";
+                        }
                     }
                 }
                 r.mark.Show(on);
@@ -330,6 +357,7 @@ namespace Beets
         {
             toolsBox.Clear();
             cool = null;
+            lastCool = -1;
             toolsBox.Show(G.Tools.Count > 1);
             toolsBox.Text(In.Pad("[PREV]"), "pic padonly");
             for (int i = 0; i < G.Tools.Count; i++)
@@ -345,22 +373,63 @@ namespace Beets
         void Refresh()
         {
             dirty = false;
-            keys.text = G.Keys.ToString();
-            mans.text = G.Mandrakes.ToString();
-            souls.text = G.Souls.ToString();
-            props.text = G.Propellers.ToString();
-            keyRow.Show(G.Keys > 0);
-            manRow.Show(G.Mandrakes > 0);
-            soulRow.Show(G.Souls > 0);
-            propRow.Show(G.Propellers > 0);
-            bagCount.text = $"{G.BagCount} / {G.Capacity}";
-            bagFill.style.width = Length.Percent(100f * G.BagCount / G.Capacity);
-            Objective();
-            int n =
-                Upgrades.Groups
-                    .Where(g => g.tab == "Player" || g.tab == "Robots" && Robot.All.Any(r => r.Fixed) || G.Tools.Contains(g.id))
-                    .Sum(g => g.ups.Count(u => !G.Maxed(u) && G.Coins >= G.Cost(u)));
-            tabHint.text = n > 0 ? $"Upgrades ({n})" : "Upgrades";
+            int k = G.Keys;
+            if (k != lastKeys)
+            {
+                lastKeys = k;
+                keys.text = k.ToString();
+                keyRow.Show(k > 0);
+            }
+            if (G.Mandrakes != lastMans)
+            {
+                lastMans = G.Mandrakes;
+                mans.text = lastMans.ToString();
+                manRow.Show(lastMans > 0);
+            }
+            if (G.Souls != lastSouls)
+            {
+                lastSouls = G.Souls;
+                souls.text = lastSouls.ToString();
+                soulRow.Show(lastSouls > 0);
+            }
+            if (G.Propellers != lastProps)
+            {
+                lastProps = G.Propellers;
+                props.text = lastProps.ToString();
+                propRow.Show(lastProps > 0);
+            }
+            int cap = G.Capacity;
+            if (G.BagCount != lastBagCount || cap != lastCapacity)
+            {
+                lastBagCount = G.BagCount;
+                lastCapacity = cap;
+                bagCount.text = $"{lastBagCount} / {cap}";
+                bagFill.style.width = Length.Percent(100f * lastBagCount / cap);
+            }
+            if (goalT <= .25f) Objective();
+            if (upgradeCountT <= 0)
+            {
+                upgradeCountT = .25f;
+                bool anyBot = false;
+                for (int i = 0; i < Robot.All.Count; i++)
+                    if (Robot.All[i].Fixed) { anyBot = true; break; }
+                int n = 0;
+                for (int gi = 0; gi < Upgrades.Groups.Count; gi++)
+                {
+                    var g = Upgrades.Groups[gi];
+                    if (g.tab != "Player" && !(g.tab == "Robots" && anyBot) && !G.Tools.Contains(g.id)) continue;
+                    for (int ui = 0; ui < g.ups.Count; ui++)
+                    {
+                        var u = g.ups[ui];
+                        if (!G.Maxed(u) && G.Coins >= G.Cost(u)) n++;
+                    }
+                }
+                if (n != lastUpgradeCount)
+                {
+                    lastUpgradeCount = n;
+                    tabHint.text = n > 0 ? $"Upgrades ({n})" : "Upgrades";
+                }
+            }
         }
         float fieldT;
         void Field()
@@ -383,22 +452,49 @@ namespace Beets
 
         void LateUpdate()
         {
-            if (!G || G.InMenu) return;
+            if (!G || G.InMenu || underMenu) return;
             float dt = Time.unscaledDeltaTime;
+            if (upgradeCountT > 0) upgradeCountT -= dt;
             if (dirty) Refresh();
             Field();
             if ((goalT -= dt) < 0) Objective();
             Marks();
             shown = Math.Abs(G.Coins - shown) < .01 ? (float)G.Coins : Mathf.Lerp(shown, (float)G.Coins, dt * 10);
-            coins.text = Money(Math.Round(shown * 100) / 100);
-            gainT -= dt;
-            gain.style.opacity = Mathf.Clamp01(gainT * 3);
-            gripBox.Show(Grip > 0 && Grip < 1);
-            gripFill.style.width = Length.Percent(Grip * 100);
+            double rounded = Math.Round(shown * 100) / 100;
+            if (rounded != lastShownCoins)
+            {
+                lastShownCoins = rounded;
+                coins.text = Money(rounded);
+            }
+            if (gainT > 0)
+            {
+                gainT -= dt;
+                gain.style.opacity = Mathf.Clamp01(gainT * 3);
+            }
+            bool showGrip = Grip > 0 && Grip < 1;
+            if (showGrip != lastGripShown)
+            {
+                lastGripShown = showGrip;
+                gripBox.Show(showGrip);
+            }
+            if (showGrip) gripFill.style.width = Length.Percent(Grip * 100);
             Grip = -1;
-            if (cool != null) cool.style.height = Length.Percent(G.Player.belt.Cooldown01 * 100);
-            if ((savedT -= dt) < 0) saved.style.opacity = 0;
-            vision.Show(G.Player.VisionLeft > 0);
+            if (cool != null)
+            {
+                float c01 = G.Player.belt.Cooldown01;
+                if (Mathf.Abs(c01 - lastCool) > .005f || (c01 == 0 && lastCool != 0))
+                {
+                    lastCool = c01;
+                    cool.style.height = Length.Percent(c01 * 100);
+                }
+            }
+            if (savedT > 0 && (savedT -= dt) <= 0) saved.style.opacity = 0;
+            bool visOn = G.Player.VisionLeft > 0;
+            if (visOn != lastVisionShown)
+            {
+                lastVisionShown = visOn;
+                vision.Show(visOn);
+            }
             if ((bigT0 -= dt) < 0)
             {
                 big.EnableInClassList("on", false);
@@ -437,18 +533,25 @@ namespace Beets
             if (G.Buffs.Count != buffs.childCount)
             {
                 buffs.Clear();
+                buffLabels.Clear();
                 foreach (var k in G.Buffs.Keys)
                 {
                     var r = buffs.El("card row");
                     r.Icon(k == "income" ? "price" : k == "speed" ? "sprint" : "speed");
-                    r.Text("", null, k);
+                    buffLabels[k] = (r.Text("", null, k), -1);
                 }
             }
-            foreach (var k in G.Buffs)
-            {
-                var l = buffs.Q<Label>(k.Key);
-                if (l != null) l.text = $"{(int)k.Value / 60}:{(int)k.Value % 60:00}";
-            }
+            if (G.Buffs.Count > 0)
+                foreach (var k in G.Buffs)
+                    if (buffLabels.TryGetValue(k.Key, out var entry))
+                    {
+                        int sec = (int)k.Value;
+                        if (sec != entry.sec)
+                        {
+                            entry.label.text = $"{sec / 60}:{sec % 60:00}";
+                            buffLabels[k.Key] = (entry.label, sec);
+                        }
+                    }
         }
     }
 

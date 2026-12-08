@@ -15,7 +15,7 @@ namespace Beets
         Beam beam;
         Renderer icon;
         MaterialPropertyBlock m;
-        float t, ready;
+        float t, ready, lastLit = -1f;
         static readonly Color gold = new Color(1, .82f, .35f);
         public bool Ready => field < 0 || G.FieldIsDone(field);
         public bool IsKey => reward == "key";
@@ -47,6 +47,7 @@ namespace Beets
             if (beam) Destroy(beam.gameObject);
             beam = null;
             ready = !Flag && Ready ? 1 : 0;
+            lastLit = -1f;
         }
         public override void Use()
         {
@@ -110,10 +111,14 @@ namespace Beets
             if (icon)
             {
                 float lit = Flag ? 0 : Mathf.Lerp(.25f, 1.6f + Mathf.Sin(Time.time * 3) * .3f, ready);
-                m.Clear();
-                m.SetColor("_Tint", Color.white * Mathf.Clamp(lit, .18f, 1));
-                m.SetFloat("_Emit", lit);
-                icon.SetPropertyBlock(m);
+                if (Mathf.Abs(lit - lastLit) > .004f)
+                {
+                    lastLit = lit;
+                    m.Clear();
+                    m.SetColor("_Tint", Color.white * Mathf.Clamp(lit, .18f, 1));
+                    m.SetFloat("_Emit", lit);
+                    icon.SetPropertyBlock(m);
+                }
             }
             if (Flag) return;
             if (!item)

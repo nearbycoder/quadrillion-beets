@@ -14,7 +14,11 @@ namespace Beets
         float t;
         readonly List<int> hit = new List<int>();
 
-        void Awake() => All.Add(this);
+        void Awake()
+        {
+            All.Add(this);
+            t = Random.value * .2f;
+        }
         void OnDestroy() => All.Remove(this);
         public override string Prompt => !Open              ? $"[E] Unlock this chute  -  {Money(cost)}"
                                          : G.Player.Holding ? $"[E] Sell crate  ({G.Player.Holding.Count} beets)"
@@ -56,12 +60,15 @@ namespace Beets
             if (G == null || G.InMenu || G.Paused || !Open || (t -= Time.deltaTime) > 0) return;
             t = .2f;
             Vector3 p = transform.position;
-            foreach (var c in Crate.All.ToArray())
+            for (int i = Crate.All.Count - 1; i >= 0; i--)
+            {
+                var c = Crate.All[i];
                 if (!c.held && !c.hauled && (c.transform.position - p).sqrMagnitude < 4.4f)
                 {
                     Take(c);
                     return;
                 }
+            }
             float r = G.Stat("suction");
             if (r <= 0) return;
             var B = G.Beets;

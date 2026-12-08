@@ -5,17 +5,27 @@ namespace Beets
     /// <summary>Blends sun, fog and ambience between the surface and the cave.</summary>
     public class Env : MonoBehaviour
     {
+        public static Env I;
         public Light sun;
         public Texture2D noise;
         public float sunPower = 1.5f;
-        float k;
+        float k = -1f, appliedK = -2f;
         string music = "", next = "";
         float nextT;
-        static readonly Color fogDay = new Color(.67f, .86f, .96f), fogCave = new Color(.17f, .12f, .29f);
+        static readonly Color fogDay = new Color(.67f, .86f, .96f), fogCave = new Color(.17f, .12f, .29f),
+                              skyDay = new Color(.56f, .68f, .86f), skyCave = new Color(.66f, .58f, .95f),
+                              eqDay = new Color(.60f, .62f, .62f), eqCave = new Color(.46f, .40f, .66f),
+                              gndDay = new Color(.42f, .38f, .30f), gndCave = new Color(.34f, .24f, .34f);
+        void Awake() => I = this;
         void OnEnable()
         {
             Shader.SetGlobalTexture("_BeetNoise", noise);
             Shader.SetGlobalVector("_BeetWind", new Vector4(.8f, .6f, 1, 0));
+        }
+        public void ApplyShadows()
+        {
+            if (!sun) return;
+            sun.shadows = k > .9f ? LightShadows.None : Settings.QualityLevel == 0 ? LightShadows.Hard : LightShadows.Soft;
         }
         /// <summary>A little daylight finds its way down through the roof of the cave.</summary>
         void Start()
@@ -34,16 +44,22 @@ namespace Beets
             var cam = Camera.main;
             if (!cam) return;
             bool cave = cam.transform.position.y < -15;
+            if (k < 0) k = cave ? 1 : 0;
             k = Mathf.MoveTowards(k, cave ? 1 : 0, Time.deltaTime * 3);
             if (cave != k > .5f) k = cave ? 1 : 0;
-            Shader.SetGlobalFloat("_BeetCave", k);
-            sun.intensity = sunPower * (1 - k);
-            sun.shadows = k > .9f ? LightShadows.None : LightShadows.Soft;
-            RenderSettings.fogColor = Color.Lerp(fogDay, fogCave, k);
-            RenderSettings.fogDensity = Mathf.Lerp(.0034f, .0125f, k);
-            RenderSettings.ambientSkyColor = Color.Lerp(new Color(.56f, .68f, .86f), new Color(.66f, .58f, .95f), k);
-            RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.60f, .62f, .62f), new Color(.46f, .40f, .66f), k);
-            RenderSettings.ambientGroundColor = Color.Lerp(new Color(.42f, .38f, .30f), new Color(.34f, .24f, .34f), k);
+            SceneryBatch.SetCave(cave);
+            if (k != appliedK)
+            {
+                appliedK = k;
+                Shader.SetGlobalFloat("_BeetCave", k);
+                sun.intensity = sunPower * (1 - k);
+                ApplyShadows();
+                RenderSettings.fogColor = Color.Lerp(fogDay, fogCave, k);
+                RenderSettings.fogDensity = Mathf.Lerp(.0034f, .0125f, k);
+                RenderSettings.ambientSkyColor = Color.Lerp(skyDay, skyCave, k);
+                RenderSettings.ambientEquatorColor = Color.Lerp(eqDay, eqCave, k);
+                RenderSettings.ambientGroundColor = Color.Lerp(gndDay, gndCave, k);
+            }
             Music(cave);
         }
         /// <summary>Every part of the farm has its own music. A short visit across a border does not change it.</summary>

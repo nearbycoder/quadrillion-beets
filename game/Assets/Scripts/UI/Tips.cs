@@ -73,7 +73,7 @@ namespace Beets
             Add("propeller", "propeller", "Propellers", "Fix one to any working robot and it can fly straight over hedges, cliffs and water.", () => G.Propellers > 0 || Near<KeyPedestal>(8, k => !k.IsKey && !k.Flag));
             Add("rescue", "refill", "Lost beets", "Beets that rolled somewhere out of reach go back to their fields when you pull this lever.", () => Near<RescueLever>(5));
             Add("boom", "power", "Boom beets", "It is about to blow! Pull its fuse with [E] for coins, or step back and let it dig up the field for you.",
-                () => FindFirstObjectByType<BoomBeet>());
+                () => BoomBeet.ActiveCount > 0);
             Add("mandrake", "mandrake", "Mandrakes", "Big harvests wake them. Chase one until it tires, then catch it with [E]. Standing stones want them.",
                 () => Mandrake.All.Any(m => (m.transform.position - Me).sqrMagnitude < 900));
             Add("stone", "stone", "Standing stones", "Feed a Mandrake to a stone for a Beet Soul. Wake all six stones and the old well opens.", () => Near<StandingStone>(8));

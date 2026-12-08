@@ -238,6 +238,7 @@ namespace Beets.EditorTools
               m =>
               {
                   m.SetFloat("_IsGrass", 1);
+                  m.EnableKeyword("_IS_GRASS");
                   m.SetFloat("_Sway", .3f);
                   m.SetFloat("_FadeFar", 48);
               });
@@ -303,8 +304,10 @@ namespace Beets.EditorTools
             a.supportsCameraOpaqueTexture = false;
             a.supportsHDR = true;
             a.msaaSampleCount = 4;
-            a.shadowDistance = 95;
-            a.shadowCascadeCount = 4;
+            a.shadowDistance = 80;
+            a.shadowCascadeCount = 3;
+            a.cascade2Split = .28f;
+            a.cascade3Split = new Vector2(.14f, .42f);
             a.cascade4Split = new Vector3(.08f, .22f, .5f);
             var so = new SerializedObject(a);
             void S(string n, Action<SerializedProperty> f)
@@ -316,7 +319,8 @@ namespace Beets.EditorTools
                     f(p);
             }
             S("m_SoftShadowsSupported", p => p.boolValue = true);
-            S("m_MainLightShadowmapResolution", p => p.intValue = 4096);
+            S("m_SoftShadowQuality", p => p.intValue = 2);
+            S("m_MainLightShadowmapResolution", p => p.intValue = 2048);
             S("m_ShadowDepthBias", p => p.floatValue = .6f);
             S("m_ShadowNormalBias", p => p.floatValue = .6f);
             S("m_AdditionalLightShadowsSupported", p => p.boolValue = false);
@@ -341,7 +345,10 @@ namespace Beets.EditorTools
                         if (p != null) g(p);
                     }
                     P("AfterOpaque", p => p.boolValue = true);
+                    P("Downsample", p => p.boolValue = true);
                     P("Source", p => p.intValue = 0);
+                    P("NormalSamples", p => p.intValue = 0);
+                    P("BlurQuality", p => p.intValue = 1);
                     P("Intensity", p => p.floatValue = .55f);
                     P("Radius", p => p.floatValue = .35f);
                     P("Falloff", p => p.floatValue = 60);
@@ -350,7 +357,7 @@ namespace Beets.EditorTools
                 }
             PlayerSettings.companyName = "Beet Farm";
             PlayerSettings.productName = "Quadrillion Beets";
-            PlayerSettings.bundleVersion = "1.1";
+            PlayerSettings.bundleVersion = "1.2";
             foreach (var t in new[] { NamedBuildTarget.Standalone, NamedBuildTarget.iOS, NamedBuildTarget.Android })
                 PlayerSettings.SetApplicationIdentifier(t, "com.beetfarm.quadrillionbeets");
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation; // phones are held sideways
@@ -875,6 +882,9 @@ namespace Beets.EditorTools
             ps.referenceResolution = new Vector2Int(1920, 1080);
             ps.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
             ps.match = .6f;
+            ps.dynamicAtlasSettings.minAtlasSize = 1024;
+            ps.dynamicAtlasSettings.maxAtlasSize = 4096;
+            ps.dynamicAtlasSettings.maxSubTextureSize = 512;
             ps.textSettings = ButtonPictures();
             EditorUtility.SetDirty(ps);
             var ui = new GameObject("UI");

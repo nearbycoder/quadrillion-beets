@@ -37,7 +37,7 @@ namespace Beets
         readonly List<Transform> wheels = new List<Transform>();
         List<Vector3> path;
         Vector3 goal;
-        float think, work, happy, angry, speed, hop, stuck, blinkT, throwT;
+        float think, work, happy, angry, speed, hop, stuck, blinkT, throwT, lastMood = -1f, lastBlink = -1f;
         int target = -1, pets, skip;
         Crate crate;
         SellChute chute;
@@ -107,7 +107,11 @@ namespace Beets
         }
         void Face(float mood)
         {
-            if (face) face.SetFloat("_Mood", mood);
+            if (face && mood != lastMood)
+            {
+                lastMood = mood;
+                face.SetFloat("_Mood", mood);
+            }
         }
         string Id => type.ToString();
 
@@ -248,7 +252,12 @@ namespace Beets
             {
                 blinkT -= dt;
                 if (blinkT < -.12f) blinkT = Random.Range(2f, 5f);
-                face.SetFloat("_Blink", blinkT < 0 ? 1 : 0);
+                float bl = blinkT < 0 ? 1f : 0f;
+                if (bl != lastBlink)
+                {
+                    lastBlink = bl;
+                    face.SetFloat("_Blink", bl);
+                }
             }
             if (angry > 0)
             {
@@ -410,11 +419,23 @@ namespace Beets
                     if (think <= 0)
                     {
                         think = .6f;
-                        crate = Crate.All
-                                    .Where(c => !c.hauled && !c.held && !c.claimed &&
-                                                (beacon ? (c.transform.position - beacon.position).magnitude < 60 : ZoneNear(c)))
-                                    .OrderBy(c => (c.transform.position - transform.position).sqrMagnitude)
-                                    .FirstOrDefault();
+                        Crate best = null;
+                        float bestD = float.MaxValue;
+                        Vector3 me = transform.position;
+                        for (int i = 0; i < Crate.All.Count; i++)
+                        {
+                            var c = Crate.All[i];
+                            if (c.hauled || c.held || c.claimed) continue;
+                            Vector3 cp = c.transform.position;
+                            if (beacon ? (cp - beacon.position).sqrMagnitude >= 3600f : !ZoneNear(c)) continue;
+                            float d = (cp - me).sqrMagnitude;
+                            if (d < bestD)
+                            {
+                                bestD = d;
+                                best = c;
+                            }
+                        }
+                        crate = best;
                         if (crate)
                         {
                             crate.claimed = this;

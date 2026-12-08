@@ -8,6 +8,13 @@ namespace Beets
     public static class Ui
     {
         static readonly Dictionary<string, Texture2D> icons = new Dictionary<string, Texture2D>();
+        static bool warmed;
+        public static void Warm()
+        {
+            if (warmed) return;
+            warmed = true;
+            foreach (var t in Resources.LoadAll<Texture2D>("Icons")) icons[t.name] = t;
+        }
         public static Texture2D Tex(string n)
         {
             if (!icons.TryGetValue(n, out var t)) icons[n] = t = Resources.Load<Texture2D>("Icons/" + n);

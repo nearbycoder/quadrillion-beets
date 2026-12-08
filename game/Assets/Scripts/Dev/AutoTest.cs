@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UIElements;
+using Unity.Profiling;
 using Cursor = UnityEngine.Cursor;
 using MouseButton = UnityEngine.InputSystem.LowLevel.MouseButton;
 
@@ -458,6 +459,16 @@ namespace Beets
                     else
                         Crate.Spawn(G.Player.GroundAim(6) + Vector3.up, new int[G.Bag.Length]);
                     break;
+                case "quality":
+                    Settings.Quality((int)F(1));
+                    QualitySettings.vSyncCount = 0;
+                    break;
+                case "nosave":
+                    Game.NoSave = a[1] == "1";
+                    break;
+                case "resume":
+                    Menus.I.SendMessage("Resume");
+                    break;
                 case "log":
                     Debug.Log(
                         $"BEETS t={Time.time:0.0} hot={G.Beets.Hot} aimAt={G.Player.GroundAim(3.6f)} fire={In.Fire} frozen={G.Player.Frozen} planted={G.Beets.State.Count(b => b == BeetState.Planted)} loose={G.Beets.State.Count(b => b != BeetState.Planted && b != BeetState.Gone)} bag={G.BagCount} robots={Robot.All.Count(r => r.Fixed)} crates={Crate.All.Count} inCrates={Crate.All.Sum(c => c.Count)} mandrakes={FindObjectsByType<Mandrake>(FindObjectsSortMode.None).Length} tools={string.Join("+", G.Tools)} levels={G.Level.Values.Sum()} souls={G.Souls} flags={G.Flags.Count}");
@@ -512,7 +523,71 @@ namespace Beets
                     Debug.Log($"BEETS fps {a[1]} {(Time.frameCount - f0) / (Time.realtimeSinceStartup - t0):0}");
                     render = 0;
                 }
+                if (a[0] == "prof") yield return Profile(a[1], a.Length > 2 ? F(2) : 2f);
+                if (a[0] == "spike") yield return Spike(a[1], string.Join(" ", a.Skip(2)));
             }
+        }
+
+        IEnumerator Profile(string tag, float sec)
+        {
+            using var draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
+            using var setpass = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
+            using var tris = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
+            using var shadows = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Shadow Casters Count");
+            using var gc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
+            render = 9999;
+            yield return null;
+            var dts = new System.Collections.Generic.List<float>(512);
+            long sumD = 0, sumS = 0, sumT = 0, sumSh = 0, sumGc = 0;
+            float t0 = Time.realtimeSinceStartup, prev = t0;
+            while (Time.realtimeSinceStartup - t0 < sec)
+            {
+                yield return null;
+                float now = Time.realtimeSinceStartup;
+                dts.Add((now - prev) * 1000f);
+                prev = now;
+                sumD += draws.LastValue;
+                sumS += setpass.LastValue;
+                sumT += tris.LastValue;
+                sumSh += shadows.LastValue;
+                sumGc += gc.LastValue;
+            }
+            render = 0;
+            int n = Mathf.Max(1, dts.Count);
+            dts.Sort();
+            float avgMs = dts.Sum() / n, p95 = dts[Mathf.Min(n - 1, (int)(n * .95f))], maxMs = dts[n - 1];
+            Debug.Log(
+                $"BEETS prof {tag} fps={1000f / Mathf.Max(avgMs, .01f):0.0} ms={avgMs:0.00} p95={p95:0.00} max={maxMs:0.00} " +
+                $"draws={sumD / n} setpass={sumS / n} tris={sumT / n / 1000}k shadows={sumSh / n} gc={sumGc / n / 1024f:0.1}KB drawn={G.Beets.Drawn}");
+        }
+
+        IEnumerator Spike(string tag, string cmd)
+        {
+            using var draws = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
+            using var gc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
+            render = 30;
+            yield return null;
+            float t0 = Time.realtimeSinceStartup;
+            Do(cmd);
+            float cmdMs = (Time.realtimeSinceStartup - t0) * 1000f;
+            var ms = new float[15];
+            var ds = new long[15];
+            long peakD = 0, totalGc = 0;
+            float prev = t0;
+            for (int i = 0; i < ms.Length; i++)
+            {
+                yield return null;
+                float now = Time.realtimeSinceStartup;
+                ms[i] = (now - prev) * 1000f;
+                prev = now;
+                ds[i] = draws.LastValue;
+                if (draws.LastValue > peakD) peakD = draws.LastValue;
+                totalGc += gc.LastValue;
+            }
+            render = 0;
+            Debug.Log(
+                $"BEETS spike {tag} cmd={cmdMs:0.0}ms peak={ms.Max():0.0}ms f0..5=[{ms[0]:0.0},{ms[1]:0.0},{ms[2]:0.0},{ms[3]:0.0},{ms[4]:0.0},{ms[5]:0.0}] " +
+                $"d0..5=[{ds[0]},{ds[1]},{ds[2]},{ds[3]},{ds[4]},{ds[5]}] peakDraws={peakD} gc15f={totalGc / 1024f:0.0}KB");
         }
     }
 }

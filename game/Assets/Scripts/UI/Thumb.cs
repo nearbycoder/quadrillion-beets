@@ -1,5 +1,8 @@
+using System;
 using System.IO;
+using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Beets
 {
@@ -34,20 +37,44 @@ namespace Beets
             want = false;
             last = Time.unscaledTime;
             var cam = Game.I.Player.cam;
-            var rt = RenderTexture.GetTemporary(480, 270, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            const int W = 480, H = 270;
+            string dest = At(Game.Slot);
+            var rt = RenderTexture.GetTemporary(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             var was = cam.targetTexture;
             cam.targetTexture = rt;
             cam.Render();
             cam.targetTexture = was;
-            var t = new Texture2D(480, 270, TextureFormat.RGB24, false);
+            if (!Game.Web && SystemInfo.supportsAsyncGPUReadback)
+            {
+                AsyncGPUReadback.Request(rt, 0, TextureFormat.RGBA32, req =>
+                {
+                    RenderTexture.ReleaseTemporary(rt);
+                    if (req.hasError) return;
+                    byte[] raw = req.GetData<byte>().ToArray();
+                    Task.Run(() =>
+                    {
+                        try
+                        {
+                            byte[] jpg = ImageConversion.EncodeArrayToJPG(raw, UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_SRGB, W, H, 0, 82);
+                            if (jpg != null) File.WriteAllBytes(dest, jpg);
+                        }
+                        catch
+                        {
+                            // a farm without a picture still plays
+                        }
+                    });
+                });
+                return;
+            }
+            var t = new Texture2D(W, H, TextureFormat.RGB24, false);
             var old = RenderTexture.active;
             RenderTexture.active = rt;
-            t.ReadPixels(new Rect(0, 0, 480, 270), 0, 0);
+            t.ReadPixels(new Rect(0, 0, W, H), 0, 0);
             RenderTexture.active = old;
             RenderTexture.ReleaseTemporary(rt);
             try
             {
-                File.WriteAllBytes(At(Game.Slot), t.EncodeToJPG(82));
+                File.WriteAllBytes(dest, t.EncodeToJPG(82));
             }
             catch
             {

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace Beets
@@ -82,6 +83,12 @@ namespace Beets
         float autosave = 15;
         bool[] done;
         bool[] mandrakeOut;
+        readonly bool[] zoneDone = new bool[8];
+        readonly List<string> buffKeys = new List<string>(4);
+        static readonly string[] zoneAch = { "garden", "meadow", "maze", "terraces", "bluffs", "cave", "gate", "secret" };
+        readonly object saveLock = new object();
+        Task pendingSave;
+        Camera mainCam;
 
         void Awake()
         {
@@ -91,6 +98,7 @@ namespace Beets
             Bag = new int[W.Meta.fields.Length];
             done = new bool[Bag.Length];
             mandrakeOut = new bool[Bag.Length];
+            SceneryBatch.Build();
             Beets = FindFirstObjectByType<BeetWorld>();
             Beets.Init(W);
             Grass = FindFirstObjectByType<GrassField>();
@@ -100,11 +108,14 @@ namespace Beets
             plinths = FindObjectsByType<KeyPedestal>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             stones = FindObjectsByType<StandingStone>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             pylons = FindObjectsByType<SoulPylon>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            portals = FindObjectsByType<Portal>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            RecomputeZones();
         }
         Gate[] gates;
         KeyPedestal[] plinths;
         StandingStone[] stones;
         SoulPylon[] pylons;
+        Portal[] portals;
 
         // ---- keys ------------------------------------------------------------------------------
         /// <summary>The order the areas open in. Each key is earned in the area before its gate.</summary>
@@ -216,11 +227,17 @@ namespace Beets
         }
         public float Price => Stat("price") * Bonus("income") * (1 + NgPlus * .25f);
         public bool FieldIsDone(int f) => done[f];
-        public bool ZoneDone(int z)
+        public bool ZoneDone(int z) => z >= 0 && z < zoneDone.Length && zoneDone[z];
+        void RecomputeZones()
         {
+            for (int z = 0; z < zoneDone.Length; z++) zoneDone[z] = true;
+            var fields = W.Meta.fields;
             for (int i = 0; i < done.Length; i++)
-                if (W.Meta.fields[i].zone == z && !done[i]) return false;
-            return true;
+                if (!done[i])
+                {
+                    int z = fields[i].zone;
+                    if (z >= 0 && z < zoneDone.Length) zoneDone[z] = false;
+                }
         }
 
         // ---- where am I -----------------------------------------------------------------------
@@ -365,6 +382,7 @@ namespace Beets
         void Complete(int f)
         {
             done[f] = true;
+            RecomputeZones();
             var m = W.Meta.fields[f];
             Sfx.Play("field");
             Hud.I.Big(WorldData.ZoneName(m.zone) + " " + m.num + " cleared!",
@@ -372,8 +390,7 @@ namespace Beets
                       : m.reward == "propeller" ? "Propeller unlocked!  Look for the golden light"
                                                 : RewardText(m.reward));
             if (f == 0 && Step < 4) Advance(4);
-            if (ZoneDone(m.zone))
-                Achieve(new[] { "garden", "meadow", "maze", "terraces", "bluffs", "cave", "gate", "secret" }[m.zone]);
+            if (ZoneDone(m.zone)) Achieve(zoneAch[m.zone]);
             FieldDone?.Invoke(f);
             Save();
         }
@@ -455,7 +472,7 @@ namespace Beets
             }
             if (Step == 10)
                 return new Goal("Jump into the well", "well",
-                                FindObjectsByType<Portal>(FindObjectsSortMode.None).First(x => !x.back).transform.position + Vector3.up * 1.8f);
+                                Array.Find(portals, x => !x.back).transform.position + Vector3.up * 1.8f);
             if (Step == 11)
                 return Mandrakes > 0 || loose == null
                            ? new Goal($"Light the soul pylons with Mandrakes   {py} / 3", "soul",
@@ -500,12 +517,20 @@ namespace Beets
             if (!InMenu) Locate();
             if (Paused || InMenu) return;
             PlayTime += Time.deltaTime;
-            foreach (var k in Buffs.Keys.ToArray())
-                if ((Buffs[k] -= Time.deltaTime) <= 0)
+            if (Buffs.Count > 0)
+            {
+                buffKeys.Clear();
+                foreach (var k in Buffs.Keys) buffKeys.Add(k);
+                for (int i = 0; i < buffKeys.Count; i++)
                 {
-                    Buffs.Remove(k);
-                    Dirty();
+                    string k = buffKeys[i];
+                    if ((Buffs[k] -= Time.deltaTime) <= 0)
+                    {
+                        Buffs.Remove(k);
+                        Dirty();
+                    }
                 }
+            }
             if ((autosave -= Time.deltaTime) < 0)
             {
                 autosave = Web ? 15 : 60;
@@ -514,7 +539,7 @@ namespace Beets
         }
         void LateUpdate()
         {
-            var cam = Camera.main;
+            var cam = mainCam ? mainCam : (mainCam = Player && Player.cam ? Player.cam : Camera.main);
             if (!cam) return;
             Shader.SetGlobalVector("_PlayerPos", InMenu ? new Vector3(0, -99, 0) : Player.transform.position);
             if (InMenu || Film.Free) Shader.SetGlobalVector("_PlayerPos", cam.transform.position + Vector3.down * 6);
@@ -523,24 +548,45 @@ namespace Beets
         }
         void OnApplicationQuit()
         {
-            if (!InMenu) Save();
+            if (!InMenu) Save(true);
+            else FlushSave();
         }
         /// <summary>Phones stop an app without quitting it, so save as soon as it goes to the background.</summary>
         void OnApplicationPause(bool away)
         {
-            if (away && !InMenu && (Web || Application.isMobilePlatform)) Save();
+            if (away && !InMenu && (Web || Application.isMobilePlatform)) Save(true);
         }
         /// <summary>A browser tab can close without a word, so the web version saves more often.</summary>
         public static bool Web => Application.platform == RuntimePlatform.WebGLPlayer;
         void OnApplicationFocus(bool here)
         {
-            if (!here && Web && !InMenu) Save();
+            if (!here && Web && !InMenu) Save(true);
         }
 
         // ---- save / load ---------------------------------------------------------------------------------
-        public bool HasSave => File.Exists(SavePath);
+        public void FlushSave()
+        {
+            Task t;
+            lock (saveLock) t = pendingSave;
+            try
+            {
+                t?.Wait(2500);
+            }
+            catch
+            {
+                // ignore wait errors on shutdown
+            }
+        }
+        public bool HasSave
+        {
+            get {
+                FlushSave();
+                return File.Exists(SavePath);
+            }
+        }
         public SaveData Peek(int slot = -1)
         {
+            FlushSave();
             try
             {
                 string f = slot < 0 ? SavePath : PathOf(slot);
@@ -551,14 +597,15 @@ namespace Beets
                 return null;
             }
         }
-        public void Save()
+        public void Save(bool sync = false)
         {
             if (NoSave || InMenu) return;
             if (!Menus.I.Open) Thumb.Take();
+            byte[] rawBeets = Beets.PackRaw();
             var s = new SaveData { version = 2,          coins = Coins,        keys = Keys,        mandrakes = Mandrakes,
                                    souls = Souls,        props = Propellers, step = Step,
                                    ngplus = NgPlus,      time = PlayTime,    total = TotalSold,
-                                   sold = Beets.Sold,    bag = Bag,          beets = Beets.Pack(),
+                                   sold = (int[])Beets.Sold.Clone(), bag = (int[])Bag.Clone(), beets = "__BEETS__",
                                    pos = Player.SafePos, yaw = Player.Yaw,   finished = Finished };
             foreach (var k in Level) s.ups.Add(new KV { k = k.Key, v = k.Value });
             s.flags.AddRange(Flags);
@@ -576,16 +623,45 @@ namespace Beets
             foreach (var c in Crate.All)
                 if (!c.hauled) s.crates.Add(new CrateSave { p = c.transform.position, n = c.n });
             foreach (var m in Mandrake.All) s.mandrakeAt.Add(m.transform.position);
-            try
+            string jsonStub = JsonUtility.ToJson(s);
+            string dest = SavePath;
+            void Write()
             {
-                File.WriteAllText(SavePath + ".tmp", JsonUtility.ToJson(s));
-                if (File.Exists(SavePath)) File.Delete(SavePath);
-                File.Move(SavePath + ".tmp", SavePath);
-                Hud.I.Saved();
+                string payload = jsonStub.Replace("\"__BEETS__\"", "\"" + BeetWorld.CompressRaw(rawBeets) + "\"");
+                File.WriteAllText(dest + ".tmp", payload);
+                if (File.Exists(dest)) File.Delete(dest);
+                File.Move(dest + ".tmp", dest);
             }
-            catch (Exception e)
+            if (sync || Web)
             {
-                Debug.LogWarning("Save failed: " + e.Message);
+                FlushSave();
+                try
+                {
+                    lock (saveLock) Write();
+                    Hud.I.Saved();
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning("Save failed: " + e.Message);
+                }
+                return;
+            }
+            Hud.I.Saved();
+            lock (saveLock)
+            {
+                Task prev = pendingSave;
+                pendingSave = Task.Run(() =>
+                {
+                    try { prev?.Wait(); } catch {}
+                    try
+                    {
+                        lock (saveLock) Write();
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning("Save failed: " + e.Message);
+                    }
+                });
             }
         }
         public void NewGame(bool plus = false)
@@ -640,6 +716,7 @@ namespace Beets
                 done[i] = Beets.Sold[i] >= W.Meta.fields[i].count;
                 mandrakeOut[i] = Beets.Planted[i] < W.Meta.fields[i].count * .55f;
             }
+            RecomputeZones();
             if (s.version < 2) Migrate(s);
             foreach (var c in s.crates) Crate.Spawn(c.p, c.n);
             foreach (var p in s.mandrakeAt) Mandrake.Spawn(p);
@@ -703,6 +780,8 @@ namespace Beets
             BagCount = 0;
             Array.Clear(done, 0, done.Length);
             Array.Clear(mandrakeOut, 0, done.Length);
+            RecomputeZones();
+            Menus.I?.InvalidateBook();
             foreach (var c in Crate.All.ToArray()) c.Kill();
             foreach (var m in Mandrake.All.ToArray()) Destroy(m.gameObject);
             Cine.Abort();
@@ -717,6 +796,7 @@ namespace Beets
             Player.Place(p, yaw);
             Player.Equip(0);
             Hud.I.Objective();
+            Menus.I?.PrewarmBook();
             Dirty();
         }
     }
