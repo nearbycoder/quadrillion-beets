@@ -97,7 +97,8 @@ nav a:hover { text-decoration: underline; }
 .android-test p, .android-test ol { margin-top: 12px; max-width: 48em; font-size: 16px; }
 .android-test ol { padding-left: 1.5em; }
 .android-test li { border: 0; padding: 3px 0 3px 4px; }
-.android-test a { color: var(--beet); font-weight: 700; }
+.android-test h4 { margin-top: 24px; font-size: 20px; }
+.android-test a:not(.btn) { color: var(--beet); font-weight: 700; }
 .get li p a, .droiddeck a { color: var(--beet); font-weight: 700; }
 .droiddeck { margin-top: clamp(28px, 4vw, 46px); padding-top: 24px; border-top: 5px solid #ecd2a0; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 44px); align-items: start; }
 .droiddeck.mine { border-color: var(--beet); }

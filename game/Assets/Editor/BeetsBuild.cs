@@ -61,28 +61,42 @@ namespace Beets.EditorTools
         [MenuItem("Beets/3. Build/Linux")]
         public static void Linux() => Player(BuildTarget.StandaloneLinux64, "Linux/QuadrillionBeets.x86_64");
         [MenuItem("Beets/3. Build/Android (Google Play bundle)")]
-        public static void Android()
+        public static void Android() => BuildAndroid(playBundle: true);
+        [MenuItem("Beets/3. Build/Android (direct APK)")]
+        public static void AndroidApk() => BuildAndroid(playBundle: false);
+
+        static void BuildAndroid(bool playBundle)
         {
             string key = Environment.GetEnvironmentVariable("BEETS_ANDROID_KEYSTORE");
             string password = Environment.GetEnvironmentVariable("BEETS_ANDROID_UPLOAD_PASSWORD");
             if (string.IsNullOrEmpty(key) || !File.Exists(key) || string.IsNullOrEmpty(password))
-                throw new InvalidOperationException("Set BEETS_ANDROID_KEYSTORE and BEETS_ANDROID_UPLOAD_PASSWORD to sign a Play release.");
+                throw new InvalidOperationException("Set BEETS_ANDROID_KEYSTORE and BEETS_ANDROID_UPLOAD_PASSWORD to sign an Android release.");
 #if UNITY_ANDROID
-            UnityEditor.Android.UserBuildSettings.DebugSymbols.level = Unity.Android.Types.DebugSymbolLevel.SymbolTable;
-            UnityEditor.Android.UserBuildSettings.DebugSymbols.format = Unity.Android.Types.DebugSymbolFormat.IncludeInBundle;
+            if (playBundle)
+            {
+                UnityEditor.Android.UserBuildSettings.DebugSymbols.level = Unity.Android.Types.DebugSymbolLevel.SymbolTable;
+                UnityEditor.Android.UserBuildSettings.DebugSymbols.format = Unity.Android.Types.DebugSymbolFormat.IncludeInBundle;
+            }
 #endif
             var previousSigning = (PlayerSettings.Android.useCustomKeystore, PlayerSettings.Android.keystoreName,
                                    PlayerSettings.Android.keyaliasName, PlayerSettings.Android.keystorePass,
                                    PlayerSettings.Android.keyaliasPass);
             bool previousBundle = EditorUserBuildSettings.buildAppBundle;
+            string appId = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
+            string productName = PlayerSettings.productName;
             try
             {
+                if (!playBundle)
+                {
+                    PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, appId + ".direct");
+                    PlayerSettings.productName = productName + " (Direct)";
+                }
                 PlayerSettings.Android.useCustomKeystore = true;
                 PlayerSettings.Android.keystoreName = key;
                 PlayerSettings.Android.keyaliasName = "upload";
                 PlayerSettings.Android.keystorePass = PlayerSettings.Android.keyaliasPass = password;
-                EditorUserBuildSettings.buildAppBundle = true;
-                Player(BuildTarget.Android, "QuadrillionBeets.aab");
+                EditorUserBuildSettings.buildAppBundle = playBundle;
+                Player(BuildTarget.Android, playBundle ? "QuadrillionBeets.aab" : "QuadrillionBeets-Android.apk");
             }
             finally
             {
@@ -90,6 +104,11 @@ namespace Beets.EditorTools
                  PlayerSettings.Android.keyaliasName, PlayerSettings.Android.keystorePass,
                  PlayerSettings.Android.keyaliasPass) = previousSigning;
                 EditorUserBuildSettings.buildAppBundle = previousBundle;
+                if (!playBundle)
+                {
+                    PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, appId);
+                    PlayerSettings.productName = productName;
+                }
             }
         }
         [MenuItem("Beets/3. Build/iPhone and iPad (Xcode project)")]
@@ -122,6 +141,8 @@ namespace Beets.EditorTools
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = path, target = t, targetGroup = group });
             Debug.Log($"BEETS build {t} {r.summary.result} {r.summary.totalSize / 1048576} MB, {r.summary.totalErrors} errors");
+            if (t == BuildTarget.Android && r.summary.result != BuildResult.Succeeded)
+                throw new BuildFailedException($"Android build {r.summary.result}. See the build log for details.");
             if (r.summary.result != BuildResult.Succeeded && Application.isBatchMode) EditorApplication.Exit(3);
         }
 
