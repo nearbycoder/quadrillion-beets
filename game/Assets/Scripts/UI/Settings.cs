@@ -142,6 +142,8 @@ namespace Beets
                          else
                              Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
                      });
+            if (Application.platform == RuntimePlatform.Android)
+                b.Button("Privacy policy", "btn dim", () => Application.OpenURL("https://nearbycoder.github.io/quadrillion-beets/privacy/"));
             b.Button("Done", "btn alt", close);
         }
     }

@@ -386,7 +386,7 @@ namespace Beets
             main.El("fill shade");
             var l = main.El("left");
             l.El("logo").style.backgroundImage = Ui.Tex("logo");
-            var s = G.HasSave ? G.Peek() : null;
+            var s = G.Peek();
             if (s != null)
                 l.Item("play", "Continue", $"Farm {Game.Slot + 1}   {Summary(s)}", () => Go(G.Continue)).AddToClassList("first");
             l.Item("sprout", "New game", null,
@@ -409,7 +409,7 @@ namespace Beets
                        () => Ask("New game +", "Replant everything and keep your upgrades, tools and souls. Beets sell for 25% more.",
                                  "Replant", () => Go(() => G.NewGame(true))));
             l.Item("gear", "Settings", null, OpenSettings);
-            l.Item("coffee", "Buy me a coffee", null, Coffee);
+            if (Application.platform != RuntimePlatform.Android) l.Item("coffee", "Buy me a coffee", null, Coffee);
             if (!Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer) l.Item("exit", "Quit", null, Application.Quit);
             main.Text($"v{Application.version}", "foot");
             flashEl?.BringToFront();

@@ -60,6 +60,38 @@ namespace Beets.EditorTools
         public static void Windows() => Player(BuildTarget.StandaloneWindows64, "Windows/Quadrillion Beets.exe");
         [MenuItem("Beets/3. Build/Linux")]
         public static void Linux() => Player(BuildTarget.StandaloneLinux64, "Linux/QuadrillionBeets.x86_64");
+        [MenuItem("Beets/3. Build/Android (Google Play bundle)")]
+        public static void Android()
+        {
+            string key = Environment.GetEnvironmentVariable("BEETS_ANDROID_KEYSTORE");
+            string password = Environment.GetEnvironmentVariable("BEETS_ANDROID_UPLOAD_PASSWORD");
+            if (string.IsNullOrEmpty(key) || !File.Exists(key) || string.IsNullOrEmpty(password))
+                throw new InvalidOperationException("Set BEETS_ANDROID_KEYSTORE and BEETS_ANDROID_UPLOAD_PASSWORD to sign a Play release.");
+#if UNITY_ANDROID
+            UnityEditor.Android.UserBuildSettings.DebugSymbols.level = Unity.Android.Types.DebugSymbolLevel.SymbolTable;
+            UnityEditor.Android.UserBuildSettings.DebugSymbols.format = Unity.Android.Types.DebugSymbolFormat.IncludeInBundle;
+#endif
+            var previousSigning = (PlayerSettings.Android.useCustomKeystore, PlayerSettings.Android.keystoreName,
+                                   PlayerSettings.Android.keyaliasName, PlayerSettings.Android.keystorePass,
+                                   PlayerSettings.Android.keyaliasPass);
+            bool previousBundle = EditorUserBuildSettings.buildAppBundle;
+            try
+            {
+                PlayerSettings.Android.useCustomKeystore = true;
+                PlayerSettings.Android.keystoreName = key;
+                PlayerSettings.Android.keyaliasName = "upload";
+                PlayerSettings.Android.keystorePass = PlayerSettings.Android.keyaliasPass = password;
+                EditorUserBuildSettings.buildAppBundle = true;
+                Player(BuildTarget.Android, "QuadrillionBeets.aab");
+            }
+            finally
+            {
+                (PlayerSettings.Android.useCustomKeystore, PlayerSettings.Android.keystoreName,
+                 PlayerSettings.Android.keyaliasName, PlayerSettings.Android.keystorePass,
+                 PlayerSettings.Android.keyaliasPass) = previousSigning;
+                EditorUserBuildSettings.buildAppBundle = previousBundle;
+            }
+        }
         [MenuItem("Beets/3. Build/iPhone and iPad (Xcode project)")]
         public static void IOS() => Player(BuildTarget.iOS, "iOS");
         public static void Simulator()

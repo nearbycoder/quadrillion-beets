@@ -38,6 +38,7 @@ namespace Beets
         public List<string> flags = new List<string>(), tools = new List<string>(), ach = new List<string>();
         public int[] sold, bag;
         public string beets;
+        [NonSerialized] public byte[] plantStates;
         public List<RobotSave> robots = new List<RobotSave>();
         public List<CrateSave> crates = new List<CrateSave>();
         public List<Vector3> mandrakeAt = new List<Vector3>();
@@ -577,20 +578,29 @@ namespace Beets
                 // ignore wait errors on shutdown
             }
         }
-        public bool HasSave
-        {
-            get {
-                FlushSave();
-                return File.Exists(SavePath);
-            }
-        }
         public SaveData Peek(int slot = -1)
         {
             FlushSave();
+            string f = slot < 0 ? SavePath : PathOf(slot);
+            return ReadSave(f) ?? ReadSave(f + ".tmp");
+        }
+
+        SaveData ReadSave(string f)
+        {
             try
             {
-                string f = slot < 0 ? SavePath : PathOf(slot);
-                return File.Exists(f) ? JsonUtility.FromJson<SaveData>(File.ReadAllText(f)) : null;
+                if (!File.Exists(f)) return null;
+                var s = JsonUtility.FromJson<SaveData>(File.ReadAllText(f));
+                if (s?.sold == null || s.bag == null || string.IsNullOrEmpty(s.beets)) return null;
+                s.plantStates = Beets.DecodeStates(s.beets);
+                s.ups ??= new List<KV>();
+                s.flags ??= new List<string>();
+                s.tools ??= new List<string> { "Hand" };
+                s.ach ??= new List<string>();
+                s.robots ??= new List<RobotSave>();
+                s.crates ??= new List<CrateSave>();
+                s.mandrakeAt ??= new List<Vector3>();
+                return s;
             }
             catch
             {
@@ -707,10 +717,10 @@ namespace Beets
             foreach (var a in s.ach) Ach.Add(a);
             Tools.Clear();
             Tools.AddRange(s.tools);
-            s.sold.CopyTo(Beets.Sold, 0);
-            s.bag.CopyTo(Bag, 0);
+            Array.Copy(s.sold, Beets.Sold, Math.Min(s.sold.Length, Beets.Sold.Length));
+            Array.Copy(s.bag, Bag, Math.Min(s.bag.Length, Bag.Length));
             BagCount = Bag.Sum();
-            Beets.Unpack(s.beets);
+            Beets.Unpack(s.plantStates);
             for (int i = 0; i < done.Length; i++)
             {
                 done[i] = Beets.Sold[i] >= W.Meta.fields[i].count;

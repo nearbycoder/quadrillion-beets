@@ -668,7 +668,7 @@ namespace Beets
             }
         }
         public string Pack() => CompressRaw(PackRaw());
-        public void Unpack(string s)
+        public byte[] DecodeStates(string s)
         {
             var b = new byte[N / 4 + 1];
             using (var z = new System.IO.Compression.DeflateStream(new System.IO.MemoryStream(System.Convert.FromBase64String(s)),
@@ -676,7 +676,12 @@ namespace Beets
             {
                 int o = 0, n;
                 while ((n = z.Read(b, o, b.Length - o)) > 0) o += n;
+                if (o < (N + 3) / 4) throw new System.IO.InvalidDataException("Incomplete beet data.");
             }
+            return b;
+        }
+        public void Unpack(byte[] b)
+        {
             for (int i = 0; i < N; i++)
             {
                 int st = b[i >> 2] >> ((i & 3) * 2) & 3;
