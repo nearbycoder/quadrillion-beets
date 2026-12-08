@@ -92,6 +92,12 @@ nav a:hover { text-decoration: underline; }
 .get li .btn { margin: 16px 0 18px; }
 .get li:not(.mine) .btn { background: var(--ink); box-shadow: inset 0 2px 0 #7d3a5c, 0 5px 0 #1f0413; }
 .get li p { font-size: 16px; }
+.android-test { margin-top: clamp(28px, 4vw, 46px); padding-top: 24px; border-top: 5px solid #ecd2a0; scroll-margin-top: 1rem; }
+.android-test.mine { border-color: var(--beet); }
+.android-test p, .android-test ol { margin-top: 12px; max-width: 48em; font-size: 16px; }
+.android-test ol { padding-left: 1.5em; }
+.android-test li { border: 0; padding: 3px 0 3px 4px; }
+.android-test a { color: var(--beet); font-weight: 700; }
 .get li p a, .droiddeck a { color: var(--beet); font-weight: 700; }
 .droiddeck { margin-top: clamp(28px, 4vw, 46px); padding-top: 24px; border-top: 5px solid #ecd2a0; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 44px); align-items: start; }
 .droiddeck.mine { border-color: var(--beet); }

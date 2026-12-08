@@ -4,6 +4,8 @@ There are 86,396 beets in the ground. Pull them up, sell them, buy better ways t
 
 **[Play it in your browser](https://nearbycoder.github.io/quadrillion-beets/#play)** · **[Download it for Windows, Mac or Linux](https://github.com/nearbycoder/quadrillion-beets/releases/latest)** · **[Watch the trailer](https://nearbycoder.github.io/quadrillion-beets/#trailer)** · **[Get the strategy guide](https://nearbycoder.github.io/quadrillion-beets/#guide)**
 
+**[Join the Android playtest on Google Play](https://nearbycoder.github.io/quadrillion-beets/#android-test)**. Join the tester group, then opt in on Google Play with the same account.
+
 It is free and open source. If you enjoy it, you can [buy me a coffee](https://buymeacoffee.com/nearbycoder).
 
 It recreates the mechanics of *Quadrillion Carrots* with its own map, art, text and sound, and has no connection to the makers of that game.

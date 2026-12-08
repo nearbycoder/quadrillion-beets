@@ -59,8 +59,8 @@ const mine = document.querySelector(`[data-os="${os}"]`);
 if (mine) {
   mine.classList.add('mine');
   if (os === 'android') {
-    $('get').href = '#droiddeck';
-    $('get').textContent = 'Install on DroidDeck';
+    $('get').href = '#android-test';
+    $('get').textContent = 'Playtest on Android';
   } else {
     $('get').href = mine.querySelector('a').href;
     $('get').textContent = mine.querySelector('a').textContent;
