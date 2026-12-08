@@ -26,19 +26,12 @@ Shader "Beets/Sky"
                 if (_BeetCave >= 0.99) return half4(0.012, 0.01, 0.012, 1);
                 float3 d = normalize(i.d); float y = max(d.y, 0);
                 half3 c = lerp(_Hor.rgb, _Mid.rgb, smoothstep(0, 0.22, y)); c = lerp(c, _Top.rgb, smoothstep(0.15, 0.85, y));
+                float2 u = d.xz / (y + 0.16) * 0.9 + _Time.y * 0.004;
                 float3 L = normalize(_MainLightPosition.xyz);
-                UNITY_BRANCH if (d.y > 0.015)
-                {
-                    float2 u = d.xz / (y + 0.16) * 0.9 + _Time.y * 0.004;
-                    float k = cl(u);
-                    float m = smoothstep(0.585, 0.635, k) * smoothstep(0.015, 0.12, d.y);
-                    UNITY_BRANCH if (m > 0.001)
-                    {
-                        float s = cl(u + L.xz * 0.10);
-                        half3 cc = lerp(_Cloud.rgb, _Shade.rgb, smoothstep(-0.02, 0.07, s - 0.60) * 0.85);
-                        c = lerp(c, cc, m * 0.96);
-                    }
-                }
+                float k = cl(u), s = cl(u + L.xz * 0.10);
+                float m = smoothstep(0.585, 0.635, k) * smoothstep(0.015, 0.12, d.y);
+                half3 cc = lerp(_Cloud.rgb, _Shade.rgb, smoothstep(-0.02, 0.07, s - 0.60) * 0.85);
+                c = lerp(c, cc, m * 0.96);
                 float sd = saturate(dot(d, L)); c += half3(1, 0.85, 0.55) * (pow(sd, 900) * 4 + pow(sd, 24) * 0.14);
                 c = lerp(c, half3(0.012, 0.01, 0.012), _BeetCave);
                 return half4(c, 1);

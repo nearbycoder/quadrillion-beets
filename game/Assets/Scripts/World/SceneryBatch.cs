@@ -20,7 +20,7 @@ namespace Beets
             "barn", "sign", "solid", "deco", "rail", "tree", "cliff", "far", "lamp", "lantern", "shelf", "figslot"
         };
         static readonly HashSet<string> NoShadowGroups = new HashSet<string> { "sign", "shelf", "figslot", "lamp" };
-        static readonly string[] NoShadowNames = { "Mushroom", "Ivy", "BushB", "GlowShroom", "Crystal", "Stalagmite" };
+        static readonly string[] NoShadowNames = { "Mushroom", "Ivy", "GlowShroom", "Crystal", "Stalagmite" };
         static readonly HashSet<string> SmallInteractive = new HashSet<string> { "coins", "figurine", "shop", "price", "rescue", "juice", "chest" };
         static readonly HashSet<string> MediumInteractive = new HashSet<string> { "target", "sell", "keyped", "fountain", "robot", "stone", "pylon", "gate" };
         static readonly HashSet<string> TinyNoShadowInteractive = new HashSet<string> { "coins", "figurine", "price", "juice" };

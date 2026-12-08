@@ -43,14 +43,21 @@ namespace Beets
             blurDof.mode.value = DepthOfFieldMode.Gaussian;
             blurDof.gaussianStart.value = 0;
             blurDof.gaussianEnd.value = .1f;
-            blurDof.gaussianMaxRadius.value = 1f;
-            blurDof.highQualitySampling.value = false;
             ring = Root.El("ring padonly");
             ring.style.opacity = 0;
             Settings.Load();
+            ApplyBlurQuality();
             WarmStartup();
             Title();
             In.Unplugged += Unplugged;
+        }
+        public void ApplyBlurQuality()
+        {
+            if (!blurDof) return;
+            bool hq = Settings.HighQualityBlur;
+            blurDof.highQualitySampling.value = hq;
+            blurDof.gaussianMaxRadius.value = hq ? 1.5f : 1f;
+            if (!Settings.MenuBlur && blur && warmFrames == 0) blur.weight = 0;
         }
         /// <summary>Compiles the menu DoF pipeline and populates dynamic SDF font atlases during startup instead of hitching on first menu open.</summary>
         void WarmStartup()
@@ -299,7 +306,7 @@ namespace Beets
             if (warmDone)
             {
                 warmDone = false;
-                blurDof.gaussianMaxRadius.value = 1f;
+                ApplyBlurQuality();
                 if (!Open) blur.weight = 0;
                 warmFontEl?.RemoveFromHierarchy();
                 warmFontEl = null;

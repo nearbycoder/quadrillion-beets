@@ -149,7 +149,7 @@ namespace Beets
             Vector3 n0 = planes[0].normal, n1 = planes[1].normal, n2 = planes[2].normal, n3 = planes[3].normal;
             float p0d = planes[0].distance, p1d = planes[1].distance, p2d = planes[2].distance, p3d = planes[3].distance;
             float cpx = cp.x, cpy = cp.y, cpz = cp.z;
-            float nearK = Mathf.Min(1f, qual + .15f), farK = .52f * qual;
+            float nearK = Mathf.Min(1f, qual + .15f), farK = Mathf.Min(1f, .52f * qual);
             var bounds = new Bounds(cp, Vector3.one * 300);
 
             for (int l = 0; l < layers.Length; l++)
@@ -157,7 +157,7 @@ namespace Beets
                 var L = layers[l];
                 var d = data[l];
                 if (d == null) continue;
-                float R = L.dist * Mathf.Lerp(.48f, .92f, qual);
+                float R = L.dist * (qual <= 1f ? Mathf.Lerp(.48f, .92f, qual) : .92f + (qual - 1f) * .5f);
                 if (!needCull)
                 {
                     if (d.lastCount <= 0) continue;

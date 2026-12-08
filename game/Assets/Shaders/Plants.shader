@@ -34,7 +34,7 @@ Shader "Beets/Plants"
         struct A { float4 p:POSITION; float3 n:NORMAL; float4 c:COLOR; uint id:SV_InstanceID; };
         struct V { float4 p:SV_POSITION; float3 w:TEXCOORD0; half3 n:TEXCOORD1; half4 c:COLOR; half3 x:TEXCOORD2; };
         float3 QRot(float4 q, float3 v) { float3 t = 2 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
-        float3 WorldPos(Plant b, float3 lp, float alpha, bool cheapWind, out float outScale)
+        float3 WorldPos(Plant b, float3 lp, float alpha, out float outScale)
         {
             float s = b.scale;
             float3 w = b.pos;
@@ -47,8 +47,7 @@ Shader "Beets/Plants"
             if (alpha > 0.001)
             {
                 float upright = saturate(1 - 2 * (b.rot.x * b.rot.x + b.rot.z * b.rot.z));
-                float windVal = cheapWind ? sin(_Time.y * 2.1 + b.pos.x * 0.7 + b.pos.z * 0.5) * 0.35 : WindAt(b.pos);
-                float g = windVal * alpha * _Sway * upright;
+                float g = WindAt(b.pos) * alpha * _Sway * upright;
                 w.xz += _BeetWind.xy * g; w.y -= abs(g) * 0.25;
                 // plants part around the player
                 float2 d = w.xz - _PlayerPos.xz;
@@ -67,7 +66,7 @@ Shader "Beets/Plants"
             V o;
             Plant b = GetPlant(i.id + (uint)_Offset);
             float s;
-            float3 w = WorldPos(b, i.p.xyz, i.c.a, false, s);
+            float3 w = WorldPos(b, i.p.xyz, i.c.a, s);
             if (s <= 0.001)
             {
                 o.p = float4(0, 0, 0, 0); o.w = w; o.n = half3(0, 1, 0); o.c = 0; o.x = 0;
@@ -139,7 +138,7 @@ Shader "Beets/Plants"
             {
                 Plant b = GetPlant(i.id + (uint)_Offset);
                 float s;
-                float3 w = WorldPos(b, i.p.xyz, i.c.a, true, s);
+                float3 w = WorldPos(b, i.p.xyz, i.c.a, s);
                 return s <= 0.001 ? float4(0, 0, 0, 0) : ShadowPos(w, _LightDirection);
             }
             half4 frag():SV_Target { return 0; }
@@ -155,7 +154,7 @@ Shader "Beets/Plants"
             {
                 Plant b = GetPlant(i.id + (uint)_Offset);
                 float s;
-                float3 w = WorldPos(b, i.p.xyz, i.c.a, true, s);
+                float3 w = WorldPos(b, i.p.xyz, i.c.a, s);
                 return s <= 0.001 ? float4(0, 0, 0, 0) : TransformWorldToHClip(w);
             }
             half frag(float4 p:SV_POSITION):SV_Target { return p.z; }

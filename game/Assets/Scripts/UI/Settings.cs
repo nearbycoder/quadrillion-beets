@@ -9,31 +9,14 @@ namespace Beets
         static int quality = 2;
         public static int QualityLevel => quality;
         public static bool MenuBlur => quality > 0;
-        static readonly float[] grassQ = { .25f, .60f, 1f },
-                                beetQ = { .60f, .80f, 1f },
-                                scaleQ = { .70f, .85f, 1f },
-                                shadowDistQ = { 35f, 55f, 80f };
-        static readonly int[] cascadeQ = { 1, 2, 3 }, shadowResQ = { 1024, 2048, 2048 };
-        static bool? mobileGpu;
-        /// <summary>Detects mobile GPUs even when running the Windows/Linux build through a compatibility layer like DroidDeck.</summary>
-        public static bool IsMobileGpu
-        {
-            get {
-                if (mobileGpu.HasValue) return mobileGpu.Value;
-                if (Application.isMobilePlatform) return (mobileGpu = true).Value;
-                string g = (SystemInfo.graphicsDeviceName ?? "") + " " + (SystemInfo.graphicsDeviceVendor ?? "");
-                mobileGpu = g.IndexOf("Adreno", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                            g.IndexOf("Turnip", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                            g.IndexOf("Mali", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                            g.IndexOf("Immortalis", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                            g.IndexOf("Xclipse", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                            g.IndexOf("PowerVR", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                            g.IndexOf("Freedreno", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                            g.IndexOf("Panfrost", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
-                            g.IndexOf("VirGL", System.StringComparison.OrdinalIgnoreCase) >= 0;
-                return mobileGpu.Value;
-            }
-        }
+        public static bool HighQualityBlur => quality >= 2;
+        static readonly float[] grassQ = { .30f, .70f, 1f, 1.20f },
+                                beetQ = { .65f, .85f, 1f, 1.25f },
+                                scaleQ = { .75f, .90f, 1f, 1f },
+                                shadowDistQ = { 40f, 60f, 85f, 110f };
+        static readonly int[] cascadeQ = { 1, 2, 3, 4 },
+                              shadowResQ = { 1024, 2048, 2048, 4096 },
+                              msaaQ = { 1, 2, 4, 4 };
         static float Get(string k, float d) => PlayerPrefs.GetFloat(k, d);
         public static void Load()
         {
@@ -42,8 +25,8 @@ namespace Beets
             Player.Fov = Get("fov", 72);
             Sfx.Master = Get("vol", .8f);
             Sfx.MusicVol = Get("music", .5f);
-            int defQ = Application.isMobilePlatform ? 0 : (Application.platform == RuntimePlatform.WebGLPlayer || IsMobileGpu) ? 1 : 2;
-            Quality(Mathf.Clamp((int)Get("quality", defQ), 0, 2));
+            int defQ = Application.isMobilePlatform ? 0 : Application.platform == RuntimePlatform.WebGLPlayer ? 1 : 2;
+            Quality(Mathf.Clamp((int)Get("quality", defQ), 0, 3));
             Size(Mathf.Clamp((int)Get("uisize", 1), 0, 2));
         }
         public static void Store()
@@ -72,7 +55,7 @@ namespace Beets
         }
         public static void Quality(int q)
         {
-            q = Mathf.Clamp(q, 0, 2);
+            q = Mathf.Clamp(q, 0, 3);
             quality = q;
             GrassField.Quality = grassQ[q];
             BeetWorld.Quality = beetQ[q];
@@ -84,7 +67,7 @@ namespace Beets
                 a.shadowDistance = shadowDistQ[q];
                 a.shadowCascadeCount = cascadeQ[q];
                 a.mainLightShadowmapResolution = shadowResQ[q];
-                a.msaaSampleCount = q == 0 ? 1 : (q == 1 || IsMobileGpu) ? 2 : 4;
+                a.msaaSampleCount = msaaQ[q];
                 foreach (var d in a.rendererDataList)
                     if (d)
                         foreach (var f in d.rendererFeatures)
@@ -92,6 +75,7 @@ namespace Beets
             }
             if (LayerCull.I) LayerCull.I.Apply(q);
             if (Env.I) Env.I.ApplyShadows();
+            if (Menus.I) Menus.I.ApplyBlurQuality();
         }
         public static void Build(VisualElement b, System.Action close)
         {
@@ -147,7 +131,7 @@ namespace Beets
             Slide("vision", "Field of view", 55, 100, Player.Fov, v => v.ToString("0"), v => Player.Fov = v);
             Slide("sound", "Volume", 0, 1, Sfx.Master, Pc, v => Sfx.Master = v);
             Slide("music", "Music", 0, 1, Sfx.MusicVol, Pc, v => Sfx.MusicVol = v);
-            Pick("picture", "Graphics", new[] { "Low", "Medium", "High" }, quality, Quality);
+            Pick("picture", "Graphics", new[] { "Low", "Medium", "High", "Ultra" }, quality, Quality);
             Pick("text", "Text size", new[] { "Small", "Normal", "Large" }, size, Size);
             if (!Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer)
                 Pick("window", "Window", new[] { "Full screen", "Window" }, Screen.fullScreen ? 0 : 1,

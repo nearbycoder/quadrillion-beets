@@ -469,6 +469,9 @@ namespace Beets
                 case "resume":
                     Menus.I.SendMessage("Resume");
                     break;
+                case "settings":
+                    Menus.I.SendMessage("OpenSettings");
+                    break;
                 case "log":
                     Debug.Log(
                         $"BEETS t={Time.time:0.0} hot={G.Beets.Hot} aimAt={G.Player.GroundAim(3.6f)} fire={In.Fire} frozen={G.Player.Frozen} planted={G.Beets.State.Count(b => b == BeetState.Planted)} loose={G.Beets.State.Count(b => b != BeetState.Planted && b != BeetState.Gone)} bag={G.BagCount} robots={Robot.All.Count(r => r.Fixed)} crates={Crate.All.Count} inCrates={Crate.All.Sum(c => c.Count)} mandrakes={FindObjectsByType<Mandrake>(FindObjectsSortMode.None).Length} tools={string.Join("+", G.Tools)} levels={G.Level.Values.Sum()} souls={G.Souls} flags={G.Flags.Count}");

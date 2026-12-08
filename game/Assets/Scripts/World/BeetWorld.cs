@@ -532,7 +532,7 @@ namespace Beets
                 float p0d = planes[0].distance, p1d = planes[1].distance, p2d = planes[2].distance, p3d = planes[3].distance;
                 System.Array.Clear(lodCount, 0, L);
                 bool cave = cp.y < -15f;
-                float d0 = 3.5f * q, d1 = 9.5f * q, d2 = 24f * q, far = 150f * q;
+                float d0 = 4.5f * q, d1 = 15f * q, d2 = 40f * q, far = 210f * q;
                 float d0Sq = d0 * d0, d0NearSq = (d0 + 4f) * (d0 + 4f), d1Sq = d1 * d1, d2Sq = d2 * d2, farSq = far * far;
                 float cpx = cp.x, cpy = cp.y, cpz = cp.z, tall = Tall;
                 var posArr = Pos;
@@ -601,7 +601,9 @@ namespace Beets
             }
             if (Drawn == 0) return;
             Shader.SetGlobalVector("_BeetHotPos", Hot >= 0 ? new Vector4(Pos[Hot].x, Pos[Hot].y, Pos[Hot].z, 1) : Vector4.zero);
-            bool castShadows = q >= .7f;
+            bool castShadows = q >= .75f;
+            bool castLod2 = q >= .95f;
+            bool fullLod0Shadow = q > 1.1f;
             int off = 0;
             for (int l = 0; l < L; l++)
             {
@@ -615,13 +617,14 @@ namespace Beets
                     mpb[l].SetBuffer("_Visible", vis);
                 }
                 mpb[l].SetInteger("_Offset", off);
+                bool castHere = castShadows && ((l == 0 && fullLod0Shadow) || l == 1 || (l == 2 && castLod2));
                 var rp = new RenderParams(material) { matProps = mpb[l], worldBounds = new Bounds(cp, Vector3.one * 900),
-                                                      shadowCastingMode = castShadows && l == 1
+                                                      shadowCastingMode = castHere
                                                                               ? UnityEngine.Rendering.ShadowCastingMode.On
                                                                               : UnityEngine.Rendering.ShadowCastingMode.Off,
                                                       receiveShadows = true, camera = cam };
                 Graphics.RenderMeshPrimitives(rp, l == 0 ? lod0 : l == 1 ? lod1 : l == 2 ? lod2 : lod3, 0, n);
-                if (castShadows && l == 0) // the finest mesh borrows its neighbour's shadow
+                if (castShadows && l == 0 && !fullLod0Shadow) // borrow lod1 shadow on Medium/High
                 {
                     rp.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
                     Graphics.RenderMeshPrimitives(rp, lod1, 0, n);

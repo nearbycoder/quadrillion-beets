@@ -8,7 +8,7 @@ namespace Beets
         public static LayerCull I;
         public float[] distances;
         Camera cam;
-        static readonly float[] l8 = { 30f, 44f, 60f }, l9 = { 65f, 92f, 125f }, l10 = { 130f, 170f, 215f };
+        static readonly float[] l8 = { 35f, 55f, 90f, 0f }, l9 = { 75f, 115f, 200f, 0f }, l10 = { 145f, 200f, 0f, 0f };
         void Awake()
         {
             I = this;
@@ -20,7 +20,7 @@ namespace Beets
         {
             if (!cam) cam = GetComponent<Camera>();
             if (!cam) return;
-            q = Mathf.Clamp(q, 0, 2);
+            q = Mathf.Clamp(q, 0, 3);
             var d = distances != null && distances.Length == 32 ? (float[])distances.Clone() : new float[32];
             d[8] = l8[q];
             d[9] = l9[q];
