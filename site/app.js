@@ -54,10 +54,37 @@ $('start').onclick = () => {
 };
 
 // Point at the right download.
-const u = navigator.userAgent, os = /Windows/.test(u) ? 'windows' : /Macintosh/.test(u) && navigator.maxTouchPoints < 2 ? 'mac' : /Linux/.test(u) && !/Android/.test(u) ? 'linux' : '';
+const u = navigator.userAgent, os = /Android/i.test(u) ? 'android' : /Windows/.test(u) ? 'windows' : /Macintosh/.test(u) && navigator.maxTouchPoints < 2 ? 'mac' : /Linux/.test(u) ? 'linux' : '';
 const mine = document.querySelector(`[data-os="${os}"]`);
 if (mine) {
   mine.classList.add('mine');
-  $('get').href = mine.querySelector('a').href;
-  $('get').textContent = mine.querySelector('a').textContent;
+  if (os === 'android') {
+    $('get').href = '#droiddeck';
+    $('get').textContent = 'Install on DroidDeck';
+  } else {
+    $('get').href = mine.querySelector('a').href;
+    $('get').textContent = mine.querySelector('a').textContent;
+  }
 }
+
+// One-tap copy for DroidDeck's Add -> GitHub flow.
+document.querySelectorAll('[data-copy]').forEach(btn => {
+  const label = btn.textContent;
+  btn.addEventListener('click', () => {
+    const text = btn.dataset.copy;
+    const done = () => {
+      btn.textContent = 'Copied ' + text;
+      btn.classList.add('copied');
+      clearTimeout(btn._t);
+      btn._t = setTimeout(() => { btn.textContent = label; btn.classList.remove('copied'); }, 2400);
+    };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, () => {
+      const ta = Object.assign(document.createElement('textarea'), { value: text, style: 'position:fixed;opacity:0' });
+      document.body.append(ta); ta.select(); try { document.execCommand('copy'); } catch {} ta.remove(); done();
+    });
+    else {
+      const ta = Object.assign(document.createElement('textarea'), { value: text, style: 'position:fixed;opacity:0' });
+      document.body.append(ta); ta.select(); try { document.execCommand('copy'); } catch {} ta.remove(); done();
+    }
+  });
+});

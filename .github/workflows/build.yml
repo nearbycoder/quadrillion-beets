@@ -58,7 +58,36 @@ jobs:
           sudo chown -R "$USER" build && cd build && rm -rf ./*DoNotShip ./*/*DoNotShip
           case ${{ matrix.name }} in
             Windows) cd Windows && zip -qr ../QuadrillionBeets-Windows.zip . ;;
-            Linux) tar -czf QuadrillionBeets-Linux.tar.gz -C Linux . ;;
+            Linux)
+              tar -czf QuadrillionBeets-Linux.tar.gz -C Linux .
+              command -v mksquashfs >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq squashfs-tools)
+              rm -rf AppDir && cp -a Linux AppDir
+              chmod +x AppDir/QuadrillionBeets.x86_64
+              printf '%s\n' \
+                '#!/bin/sh' \
+                'HERE="${APPDIR:-$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)}"' \
+                'cd "$HERE" || exit 1' \
+                'exec "$HERE/QuadrillionBeets.x86_64" "$@"' \
+                > AppDir/AppRun
+              chmod +x AppDir/AppRun
+              printf '%s\n' \
+                '[Desktop Entry]' \
+                'Type=Application' \
+                'Name=Quadrillion Beets' \
+                'Comment=Pull up 86,396 beets with your bare hands, then with far sillier tools.' \
+                'Exec=QuadrillionBeets.x86_64' \
+                'Icon=quadrillion-beets' \
+                'Categories=Game;' \
+                'Terminal=false' \
+                > AppDir/quadrillion-beets.desktop
+              cp ../art/icon.png AppDir/quadrillion-beets.png
+              cp ../art/icon.png AppDir/.DirIcon
+              curl -fsSL -o runtime-x86_64 https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
+              mksquashfs AppDir payload.squashfs -root-owned -noappend -no-xattrs -comp gzip -b 131072 -quiet
+              cat runtime-x86_64 payload.squashfs > QuadrillionBeets-x86_64.AppImage
+              chmod +x QuadrillionBeets-x86_64.AppImage
+              rm -rf AppDir runtime-x86_64 payload.squashfs
+              ;;
             Web) cd Web && zip -qr ../QuadrillionBeets-Web.zip . ;;
             Mac) tar -cf mac.tar "Quadrillion Beets.app" ;;
           esac
@@ -93,7 +122,7 @@ jobs:
         run: |
           release=("$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY")
           gh release view "${release[@]}" >/dev/null || gh release create "${release[@]}" --verify-tag --draft --generate-notes
-          gh release upload "${release[@]}" --clobber QuadrillionBeets-Windows.zip QuadrillionBeets-Linux.tar.gz QuadrillionBeets-Web.zip
+          gh release upload "${release[@]}" --clobber QuadrillionBeets-Windows.zip QuadrillionBeets-Linux.tar.gz QuadrillionBeets-x86_64.AppImage QuadrillionBeets-Web.zip
           if [[ -f mac-dist/QuadrillionBeets-Mac.dmg ]]; then
             gh release upload "${release[@]}" --clobber mac-dist/QuadrillionBeets-Mac.{dmg,zip}
           fi
