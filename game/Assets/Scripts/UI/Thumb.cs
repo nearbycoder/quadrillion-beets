@@ -11,6 +11,7 @@ namespace Beets
     public class Thumb : MonoBehaviour
     {
         static bool want;
+        bool suspended;
         static float last = -99;
         static string At(int slot) => Path.ChangeExtension(Game.PathOf(slot), "jpg");
         public static void Take()
@@ -30,20 +31,27 @@ namespace Beets
                 return null;
             }
         }
+        void OnApplicationPause(bool paused) => suspended = paused;
+
         /// <summary>The beets and grass are only queued for drawing once everything else has updated.</summary>
         void LateUpdate()
         {
             if (!want) return;
             want = false;
+            // iOS can run one last frame while suspending. Save the farm without submitting another Metal render.
+            if (Settings.Phone && (suspended || !Application.isFocused)) return;
             last = Time.unscaledTime;
             var cam = Game.I.Player.cam;
             const int W = 480, H = 270;
             string dest = At(Game.Slot);
             var rt = RenderTexture.GetTemporary(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             var was = cam.targetTexture;
+            var part = cam.rect;
+            cam.rect = new Rect(0, 0, 1, 1); // the game may only have part of the screen
             cam.targetTexture = rt;
             cam.Render();
             cam.targetTexture = was;
+            cam.rect = part;
             if (!Game.Web && SystemInfo.supportsAsyncGPUReadback)
             {
                 AsyncGPUReadback.Request(rt, 0, TextureFormat.RGBA32, req =>

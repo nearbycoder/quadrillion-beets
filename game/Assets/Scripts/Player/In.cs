@@ -27,7 +27,9 @@ namespace Beets
         public static BotInput Bot;
         public static float Sensitivity = 1;
         public static bool InvertY;
-        public static Device Device = Application.isMobilePlatform ? Device.Touch : Device.Keys;
+        public static Device Device = Own;
+        /// <summary>What this machine is used with when nothing else is plugged in.</summary>
+        static Device Own => Application.isMobilePlatform ? Device.Touch : Game.Console ? Device.Pad : Device.Keys;
 
         static Keyboard K => Keyboard.current;
         static Mouse M => Mouse.current;
@@ -45,7 +47,7 @@ namespace Beets
             else if ((c == InputDeviceChange.Removed || c == InputDeviceChange.Disconnected) && Device == Device.Pad)
             {
                 if (Gamepad.all.Any(g => g != d && g.added)) return;
-                Pick(Application.isMobilePlatform ? Device.Touch : Device.Keys);
+                Pick(Own);
                 Unplugged?.Invoke();
             }
         }
@@ -180,7 +182,8 @@ namespace Beets
             Bot != null ? Bot.vision : !hush && (Down(Key.V) || G != null && G.buttonNorth.wasPressedThisFrame || TouchPad.Down("vision"));
         public static bool TabDown =>
             Bot == null && (Down(Key.Tab) || G != null && G.selectButton.wasPressedThisFrame || TouchPad.Down("menu"));
-        public static bool MapDown => Bot == null && (Down(Key.M) || G != null && G.dpad.up.wasPressedThisFrame);
+        public static bool MapDown =>
+            Bot == null && (Down(Key.M) || G != null && G.dpad.up.wasPressedThisFrame || TouchPad.Down("map"));
         /// <summary>The right stick scrolls long pages.</summary>
         public static float Reel => Bot == null && G != null ? G.rightStick.ReadValue().y : 0;
         public static bool EscDown => Bot == null && (Down(Key.Escape) || Down(Key.P) ||

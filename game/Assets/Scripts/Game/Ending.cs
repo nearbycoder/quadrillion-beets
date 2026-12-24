@@ -176,7 +176,7 @@ namespace Beets
                          Menus.I.Title();
                          Destroy(gameObject);
                      });
-            if (Application.platform != RuntimePlatform.Android) c.Button("Buy me a coffee", "btn gold", Menus.Coffee);
+            if (!Settings.App) c.Button("Buy me a coffee", "btn gold", Menus.Coffee);
         }
     }
 }

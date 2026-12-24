@@ -44,6 +44,29 @@ namespace Beets
             B("alt", "capacity");
             B("vision", "vision", "small");
             B("pause", "pause", "small");
+            Settle();
+        }
+        bool deck;
+        /// <summary>The controls have the lower half of the screen to themselves when it is held upright.</summary>
+        void Settle()
+        {
+            deck = Deck.Upright;
+            (Deck.Box ?? Hud.I.Root.Q("hud")).Add(pad);
+            fingers.Clear();
+            held.Clear();
+            Move = Vector2.zero;
+            Run = false;
+            foreach (var b in buttons.Values) b.RemoveFromClassList("on");
+            Rest();
+        }
+        /// <summary>Nothing is on the stick. On the deck it waits in its place; over the game it would only be in the way.</summary>
+        void Rest()
+        {
+            if (stick == null) return;
+            stick.Show(deck);
+            stick.RemoveFromClassList("held");
+            stick.style.left = stick.style.top = StyleKeyword.Null;
+            knob.style.translate = new Translate(0, 0);
         }
         void Update()
         {
@@ -59,14 +82,11 @@ namespace Beets
                 pad.Show(on);
                 Hud.I.Root.EnableInClassList("touch", In.Device == Device.Touch);
             }
+            if (pad != null && deck != Deck.Upright) Settle();
             var ts = Touchscreen.current;
             if (!on || ts == null)
             {
-                fingers.Clear();
-                held.Clear();
-                Move = Vector2.zero;
-                Run = false;
-                stick?.Show(false);
+                if (fingers.Count > 0) Settle();
                 return;
             }
             buttons["use"].Show(Hud.I.HasPrompt);
@@ -107,18 +127,25 @@ namespace Beets
                     Game.I.Player.Equip(i);
                     return;
                 }
+            if (Deck.Map is VisualElement map && map.worldBound.Contains(q))
+            {
+                f.on = "map";
+                down.Add("map");
+                return;
+            }
             if (Hud.I.Root.Q("tab") is VisualElement m && Grow(m.worldBound, 10).Contains(q))
             {
                 f.on = "menu";
                 down.Add("menu");
                 return;
             }
-            if (p.x < Screen.width * .42f)
+            if (deck ? q.y > pad.worldBound.y && p.x < Screen.width * .5f : p.x < Screen.width * .42f)
             {
                 f.on = "stick";
                 stick.Show(true);
-                stick.style.left = q.x - 90;
-                stick.style.top = q.y - 90;
+                stick.style.left = q.x - pad.worldBound.x - 90;
+                stick.style.top = q.y - pad.worldBound.y - 90;
+                stick.AddToClassList("held");
                 knob.style.translate = new Translate(0, 0);
             }
             else
@@ -137,7 +164,7 @@ namespace Beets
                 Run = d.magnitude > 104;
             }
             else if (f.on == "look" || f.on == "fire") // the fire thumb can keep aiming
-                Look += (p - f.last) * (150f / Mathf.Max(Screen.height, 1));
+                Look += (p - f.last) * (150f / Mathf.Max(Mathf.Min(Screen.width, Screen.height), 1));
             f.last = p;
         }
         void End(int id)
@@ -148,7 +175,7 @@ namespace Beets
             {
                 Move = Vector2.zero;
                 Run = false;
-                stick.Show(false);
+                Rest();
             }
             else if (f.on != null && buttons.TryGetValue(f.on, out var b))
             {

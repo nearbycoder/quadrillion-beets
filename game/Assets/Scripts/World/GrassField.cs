@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -60,16 +61,30 @@ namespace Beets
                 cy[i] = w.Height(x, z);
             }
             data = new Data[layers.Length];
-            int maxN = 1;
+            StartCoroutine(BuildLayers(w));
+        }
+
+        IEnumerator BuildLayers(WorldData w)
+        {
+            bool incremental = Settings.Phone;
+            if (incremental) yield return null;
+            const double budget = .004; // leave the main thread available for the first frames and for touch input
+            double deadline = Time.realtimeSinceStartupAsDouble + budget;
+            int cells = gw * gh;
             for (int l = 0; l < layers.Length; l++)
             {
                 var L = layers[l];
                 var rng = new System.Random(50 + l);
                 var list = new List<Gpu>();
-                var d = data[l] = new Data { start = new int[cells], count = new int[cells] };
+                var d = new Data { start = new int[cells], count = new int[cells] };
                 int n = (int)(L.perM2 * C * C * (PlantTex.Needed ? .6f : 1) + .5f);
                 for (int c = 0; c < cells; c++)
                 {
+                    if (incremental && (c & 7) == 0 && Time.realtimeSinceStartupAsDouble >= deadline)
+                    {
+                        yield return null;
+                        deadline = Time.realtimeSinceStartupAsDouble + budget;
+                    }
                     d.start[c] = list.Count;
                     for (int k = 0; k < n; k++)
                     {
@@ -90,7 +105,6 @@ namespace Beets
                     d.count[c] = list.Count - d.start[c];
                 }
                 int N = Mathf.Max(1, list.Count);
-                if (N > maxN) maxN = N;
                 if (PlantTex.Needed)
                 {
                     int rows = (N - 1) / PlantTex.Row + 1;
@@ -98,6 +112,7 @@ namespace Beets
                     while (list.Count < rows * PlantTex.Row) list.Add(default);
                     d.tex.SetPixelData(list.ToArray(), 0);
                     d.tex.Apply(false, true);
+                    data[l] = d;
                     continue;
                 }
                 d.buf = new GraphicsBuffer(GraphicsBuffer.Target.Structured, N, 32);
@@ -107,11 +122,13 @@ namespace Beets
                 d.mpb.SetBuffer("_Plants", d.buf);
                 d.mpb.SetBuffer("_Visible", d.vis);
                 d.mpb.SetInteger("_Offset", 0);
-            }
-            if (!PlantTex.Needed)
-            {
-                iota = new uint[maxN];
-                for (int i = 0; i < maxN; i++) iota[i] = (uint)i;
+                if (iota == null || iota.Length < N)
+                {
+                    iota = new uint[N];
+                    for (int i = 0; i < N; i++) iota[i] = (uint)i;
+                }
+                data[l] = d;
+                lastQuality = -1; // show it even while the camera is still
             }
         }
         void OnDestroy()
